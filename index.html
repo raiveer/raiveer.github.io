@@ -1,374 +1,138 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>My Portfolio</title>
-    <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="mediaqueries.css" />
-  </head>
-  <body>
-    <nav id="desktop-nav">
-      <div class="logo">Raiveer Singh</div>
-      <div>
-        <ul class="nav-links">
-          <li><a href="#about">About</a></li>
-          <li><a href="#experience">Experience</a></li>
-          <li><a href="#projects">Projects</a></li>
-          <li><a href="#contact">Contact</a></li>
-        </ul>
-      </div>
-    </nav>
-    <nav id="hamburger-nav">
-      <div class="logo">Raiveer Singh</div>
-      <div class="hamburger-menu">
-        <div class="hamburger-icon" onclick="toggleMenu()">
-          <span></span>
-          <span></span>
-          <span></span>
-        </div>
-        <div class="menu-links">
-          <li><a href="#about" onclick="toggleMenu()">About</a></li>
-          <li><a href="#experience" onclick="toggleMenu()">Experience</a></li>
-          <li><a href="#projects" onclick="toggleMenu()">Projects</a></li>
-          <li><a href="#contact" onclick="toggleMenu()">Contact</a></li>
-        </div>
-      </div>
-    </nav>
-    <section id="profile">
-      <div class="section__pic-container">
-        <img src="./assets/profile-pic.png" alt="John Doe profile picture" />
-      </div>
-      <div class="section__text">
-        <p class="section__text__p1">Hello, I'm</p>
-        <h1 class="title">Raiveer Singh</h1>
-        <p class="section__text__p2">Frontend Developer</p>
-        <div class="btn-container">
-          <button
-            class="btn btn-color-2"
-            onclick="window.open('./assets/Resume-Raiveer S copy.pdf')"
-          >
-            My Resume
-          </button>
-          <button class="btn btn-color-1" onclick="location.href='./#contact'">
-            Contact Info
-          </button>
-        </div>
-        <div id="socials-container">
-          <img
-            src="./assets/linkedin.png"
-            alt="My LinkedIn profile"
-            class="icon"
-            onclick="location.href='https://www.linkedin.com/in/raiveer-singh-6a7085216/'"
-          />
-          <img
-            src="./assets/github.png"
-            alt="My Github profile"
-            class="icon"
-            onclick="location.href='https://github.com/raiveer'"
-          />
-        </div>
-      </div>
-    </section>
-    <section id="about">
-      <p class="section__text__p1">Get To Know More</p>
-      <h1 class="title">About Me</h1>
-      <div class="section-container">
-        <div class="section__pic-container">
-          <img
-            src="./assets/about-pic.png"
-            alt="Profile picture"
-            class="about-pic"
-          />
-        </div>
-        <div class="about-details-container">
-          <div class="about-containers">
-          
-            <div class="details-container">
-              <img
-                src="./assets/education.png"
-                alt="Education icon"
-                class="icon"
-              />
-              <h3>Education</h3>
-              <p>Bachelors of Science in Information Systems<br />Seattle Pacific University<br />2021-2025</p>
-            </div>
-          </div>
-          <div class="text-container">
-            <p>
-              Lorem ipsum dolor sit amet consectetur adipisicing elit. Hic quis
-              reprehenderit et laborum, rem, dolore eum quod voluptate
-              exercitationem nobis, nihil esse debitis maxime facere minus sint
-              delectus velit in eos quo officiis explicabo deleniti dignissimos.
-              Eligendi illum libero dolorum cum laboriosam corrupti quidem,
-              reiciendis ea magnam? Nulla, impedit fuga!
-            </p>
-          </div>
-        </div>
-      </div>
-      <img
-        src="./assets/arrow.png"
-        alt="Arrow icon"
-        class="icon arrow"
-        onclick="location.href='./#experience'"
-      />
-    </section>
-    <section id="experience">
-      <p class="section__text__p1">Explore My</p>
-      <h1 class="title">Experience</h1>
-      <div class="experience-details-container">
-        <div class="about-containers">
-          <div class="details-container">
-            <h2 class="experience-sub-title">Frontend Development</h2>
-            <div class="article-container">
-              <article>
-                <img
-                  src="./assets/checkmark.png"
-                  alt="Experience icon"
-                  class="icon"
-                />
-                <div>
-                  <h3>HTML</h3>
-                  <p>Experienced</p>
-                </div>
-              </article>
-              <article>
-                <img
-                  src="./assets/checkmark.png"
-                  alt="Experience icon"
-                  class="icon"
-                />
-                <div>
-                  <h3>CSS</h3>
-                  <p>Experienced</p>
-                </div>
-              </article>
-              <article>
-                <img
-                  src="./assets/checkmark.png"
-                  alt="Experience icon"
-                  class="icon"
-                />
-                <div>
-                  <h3>SASS</h3>
-                  <p>Intermediate</p>
-                </div>
-              </article>
-              <article>
-                <img
-                  src="./assets/checkmark.png"
-                  alt="Experience icon"
-                  class="icon"
-                />
-                <div>
-                  <h3>JavaScript</h3>
-                  <p>Basic</p>
-                </div>
-              </article>
-              <article>
-                <img
-                  src="./assets/checkmark.png"
-                  alt="Experience icon"
-                  class="icon"
-                />
-                <div>
-                  <h3>TypeScript</h3>
-                  <p>Basic</p>
-                </div>
-              </article>
-              <article>
-                <img
-                  src="./assets/checkmark.png"
-                  alt="Experience icon"
-                  class="icon"
-                />
-                <div>
-                  <h3>Material UI</h3>
-                  <p>Intermediate</p>
-                </div>
-              </article>
-            </div>
-          </div>
-          <div class="details-container">
-            <h2 class="experience-sub-title">Frontend Development</h2>
-            <div class="article-container">
-              <article>
-                <img
-                  src="./assets/checkmark.png"
-                  alt="Experience icon"
-                  class="icon"
-                />
-                <div>
-                  <h3>PostgreSQL</h3>
-                  <p>Basic</p>
-                </div>
-              </article>
-              <article>
-                <img
-                  src="./assets/checkmark.png"
-                  alt="Experience icon"
-                  class="icon"
-                />
-                <div>
-                  <h3>Node JS</h3>
-                  <p>Intermediate</p>
-                </div>
-              </article>
-              <article>
-                <img
-                  src="./assets/checkmark.png"
-                  alt="Experience icon"
-                  class="icon"
-                />
-                <div>
-                  <h3>Express JS</h3>
-                  <p>Intermediate</p>
-                </div>
-              </article>
-              <article>
-                <img
-                  src="./assets/checkmark.png"
-                  alt="Experience icon"
-                  class="icon"
-                />
-                <div>
-                  <h3>Git</h3>
-                  <p>Intermediate</p>
-                </div>
-              </article>
-            </div>
-          </div>
-        </div>
-      </div>
-      <img
-        src="./assets/arrow.png"
-        alt="Arrow icon"
-        class="icon arrow"
-        onclick="location.href='./#projects'"
-      />
-    </section>
-    <section id="projects">
-      <p class="section__text__p1">Browse My Recent</p>
-      <h1 class="title">Projects</h1>
-      <div class="experience-details-container">
-        <div class="about-containers">
-          <div class="details-container color-container">
-            <div class="article-container">
-              <img
-                src="./assets/project-1.png"
-                alt="Project 1"
-                class="project-img"
-              />
-            </div>
-            <h2 class="experience-sub-title project-title">Project One</h2>
-            <div class="btn-container">
-              <button
-                class="btn btn-color-2 project-btn"
-                onclick="location.href='https://github.com/'"
-              >
-                Github
-              </button>
-              <button
-                class="btn btn-color-2 project-btn"
-                onclick="location.href='https://github.com/'"
-              >
-                Live Demo
-              </button>
-            </div>
-          </div>
-          <div class="details-container color-container">
-            <div class="article-container">
-              <img
-                src="./assets/project-2.png"
-                alt="Project 2"
-                class="project-img"
-              />
-            </div>
-            <h2 class="experience-sub-title project-title">Project Two</h2>
-            <div class="btn-container">
-              <button
-                class="btn btn-color-2 project-btn"
-                onclick="location.href='https://github.com/'"
-              >
-                Github
-              </button>
-              <button
-                class="btn btn-color-2 project-btn"
-                onclick="location.href='https://github.com/'"
-              >
-                Live Demo
-              </button>
-            </div>
-          </div>
-          <div class="details-container color-container">
-            <div class="article-container">
-              <img
-                src="./assets/project-3.png"
-                alt="Project 3"
-                class="project-img"
-              />
-            </div>
-            <h2 class="experience-sub-title project-title">Project Three</h2>
-            <div class="btn-container">
-              <button
-                class="btn btn-color-2 project-btn"
-                onclick="location.href='https://github.com/'"
-              >
-                Github
-              </button>
-              <button
-                class="btn btn-color-2 project-btn"
-                onclick="location.href='https://github.com/'"
-              >
-                Live Demo
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <img
-        src="./assets/arrow.png"
-        alt="Arrow icon"
-        class="icon arrow"
-        onclick="location.href='./#contact'"
-      />
-    </section>
-    <section id="contact">
-      <p class="section__text__p1">Get in Touch</p>
-      <h1 class="title">Contact Me</h1>
-      <div class="contact-info-upper-container">
-        <div class="contact-info-container">
-          <img
-            src="./assets/email.png"
-            alt="Email icon"
-            class="icon contact-icon email-icon"
-          />
-          <p><a href="mailto:raiveersingh17@gmail.com">raiveersingh17@gmail.com</a></p>
-        </div>
-        <div class="contact-info-container">
-          <img
-            src="./assets/linkedin.png"
-            alt="LinkedIn icon"
-            class="icon contact-icon"
-          />
-          <p><a href="https://www.linkedin.com/in/raiveer-singh-6a7085216/">LinkedIn</a></p>
-        </div>
-      </div>
-    </section>
-    <footer>
-      <nav>
-        <div class="nav-links-container">
-          <ul class="nav-links">
-            <li><a href="#about">About</a></li>
-            <li><a href="#experience">Experience</a></li>
-            <li><a href="#projects">Projects</a></li>
-            <li><a href="#contact">Contact</a></li>
-          </ul>
-        </div>
-      </nav>
-      <p>Copyright &#169; 2023 John Doe. All Rights Reserved.</p>
-    </footer>
-    <script src="script.js"></script>
-  </body>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Raiveer Singh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root{--bg:#fafaf8;--ink:#1a1a1a;--mute:#5c5c5c;--line:#e4e2dc;--accent:#2f5d50;--card:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+a{color:var(--accent)}
+.wrap{max-width:960px;margin:0 auto;padding:0 24px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:24px 0}
+nav .logo{font-weight:700}
+nav ul{display:flex;gap:24px;list-style:none}
+nav ul a{color:var(--ink);text-decoration:none;font-size:.95rem}
+nav ul a:hover{color:var(--accent)}
+header{display:flex;gap:40px;align-items:center;padding:56px 0 72px}
+header img{width:180px;height:180px;border-radius:50%;object-fit:cover}
+h1{font-size:2.6rem;line-height:1.15}
+.tag{color:var(--mute);font-size:1.15rem;margin:8px 0 20px}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-block;padding:10px 18px;border-radius:8px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:500;font-size:.9rem}
+.btn.primary{background:var(--ink);color:#fff}
+section{padding:56px 0;border-top:1px solid var(--line)}
+h2{font-size:1.6rem;margin-bottom:24px}
+.about p{color:var(--mute);max-width:680px;margin-bottom:12px}
+.skills{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.skills span{border:1px solid var(--line);background:var(--card);padding:4px 12px;border-radius:999px;font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;display:flex;flex-direction:column}
+.card .meta{font-size:.78rem;color:var(--accent);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.card h3{font-size:1.1rem;margin:6px 0 8px}
+.card p{color:var(--mute);font-size:.92rem;flex:1}
+.card .stack{font-size:.8rem;color:var(--mute);margin-top:12px}
+.card .links{margin-top:14px;display:flex;gap:14px;font-size:.88rem;font-weight:500}
+.card.feature{grid-column:1/-1;border-color:var(--accent)}
+footer{padding:40px 0;color:var(--mute);font-size:.85rem;border-top:1px solid var(--line)}
+@media(max-width:640px){header{flex-direction:column;text-align:center}.btns{justify-content:center}nav ul{gap:14px}h1{font-size:2rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <div class="logo">Raiveer Singh</div>
+  <ul><li><a href="#about">About</a></li><li><a href="#projects">Projects</a></li><li><a href="#contact">Contact</a></li></ul>
+</nav>
+
+<header>
+  <img src="./assets/profile-pic.png" alt="Raiveer Singh" />
+  <div>
+    <h1>Raiveer Singh</h1>
+    <p class="tag">Information systems, data analytics &amp; AI agents · MSIS at the University of Washington</p>
+    <div class="btns">
+      <a class="btn primary" href="#projects">See my work</a>
+      <a class="btn" href="./assets/Resume-Raiveer S copy.pdf" target="_blank">Resume</a>
+      <a class="btn" href="https://github.com/raiveer">GitHub</a>
+      <a class="btn" href="https://www.linkedin.com/in/raiveer-singh-6a7085216/">LinkedIn</a>
+    </div>
+  </div>
+</header>
+
+<section id="about" class="about">
+  <h2>About</h2>
+  <p>I build practical tools where operations meet data: predictive models on public data, AI agents that handle real customer workflows, and lightweight automation that replaces paid software.</p>
+  <p>I hold a BS in Information Systems from Seattle Pacific University and am now pursuing an MSIS at the University of Washington while working full-time in operations. I'm based in the Seattle area.</p>
+  <div class="skills">
+    <span>Python</span><span>SQL</span><span>scikit-learn</span><span>JavaScript</span><span>Tableau</span><span>Power BI</span><span>AWS</span><span>Docker</span><span>MongoDB</span><span>GitHub Actions</span><span>LLM agents</span>
+  </div>
+</section>
+
+<section id="projects">
+  <h2>Recent projects</h2>
+  <div class="grid">
+    <div class="card feature">
+      <div class="meta">Data mining · Dec 2026</div>
+      <h3>Seattle Permit Precheck</h3>
+      <p>Predicts which Seattle building permits will need repeat plan-review corrections (3+ cycles) before they're submitted. Trained on 26,085 permits from City of Seattle open data; the random forest reached 0.83 AUC and 0.80 on a held-out newest year. The live site flags field errors, scores risk with an embedded logistic model, and lists the review teams a project will likely face.</p>
+      <div class="stack">Python · pandas · scikit-learn · Socrata API · vanilla JS · GitHub Pages</div>
+      <div class="links"><a href="https://raiveer.github.io/seattle-permit-precheck/">Live site</a><a href="https://github.com/raiveer/seattle-permit-precheck">Code</a></div>
+    </div>
+    <div class="card">
+      <div class="meta">AI agent · Dec 2026</div>
+      <h3>Landing: Airbnb Rebooking Agent</h3>
+      <p>An AI agent that steps in when a host cancels: it finds comparable listings, rebooks the guest and handles the credit, cutting a stressful support flow to minutes. Team project with a working prototype, architecture and workflow diagrams, a persona-based A/B test plan and a pitch deck.</p>
+      <div class="stack">LLM tool use · agent workflow design · A/B testing</div>
+    </div>
+    <div class="card">
+      <div class="meta">AI agent · Dec 2026</div>
+      <h3>Stride: AI Shoe Advisor</h3>
+      <p>A conversational shopping agent that asks about fit, use and budget, then recommends shoes with reasons. Built as a full prototype with diagrams, A/B test personas and a pitch.</p>
+      <div class="stack">LLM agents · conversational UX · marketing strategy</div>
+    </div>
+    <div class="card">
+      <div class="meta">Web tool · Nov 2026</div>
+      <h3>Permit Draft Checker</h3>
+      <p>An early prototype of the precheck: validates a draft permit application field by field and explains what's missing before anything goes to the city.</p>
+      <div class="stack">JavaScript · form validation</div>
+    </div>
+    <div class="card">
+      <div class="meta">Product design · Nov 2026</div>
+      <h3>Fridge Restock</h3>
+      <p>Landing page and app wireframes for a service that keeps office fridges stocked automatically, from the marketing page to the restock flow.</p>
+      <div class="stack">Wireframing · landing page design</div>
+    </div>
+    <div class="card">
+      <div class="meta">Analytics · Oct 2026</div>
+      <h3>Store Profitability Regression</h3>
+      <p>Multiple regression on a retail chain's store data (Milagro case) to find which location and operating factors drive profitability, with recommendations for site selection.</p>
+      <div class="stack">Regression analysis · Excel / Python</div>
+    </div>
+    <div class="card">
+      <div class="meta">Security · Oct 2026</div>
+      <h3>Securing the Pit Wall</h3>
+      <p>An information-security review of McLaren Racing: threat model across car telemetry, factory and partners, a risk register and prioritized controls. Delivered as a report and slides.</p>
+      <div class="stack">Risk assessment · security frameworks</div>
+    </div>
+    <div class="card">
+      <div class="meta">Automation · Jul 2026</div>
+      <h3>Notion Task Dashboard</h3>
+      <p>A free-tier, Jira-style task tracker built on the Notion API. A scheduled GitHub Action compiles open work and posts a daily digest to Slack, so a small team gets sprint visibility without paying for software.</p>
+      <div class="stack">Python · Notion API · Slack API · GitHub Actions</div>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <h2>Contact</h2>
+  <p class="about"><a href="mailto:raiveersingh17@gmail.com">raiveersingh17@gmail.com</a> · <a href="https://www.linkedin.com/in/raiveer-singh-6a7085216/">LinkedIn</a> · <a href="https://github.com/raiveer">GitHub</a></p>
+</section>
+
+<footer>© 2026 Raiveer Singh</footer>
+</div>
+</body>
 </html>
