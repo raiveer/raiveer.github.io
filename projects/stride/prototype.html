@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stride Shoe Advisor Agent</title>
+<meta name="claude:search" content="A working prototype of an AI shoe-shopping agent for an online multi-brand footwear store. A shopper chats with the agent, which asks clarifying questions, calls mock catalog, review and inventory tools, and recommends shoes as product cards, with a live trace of every tool call. Looks like a shoebox label: white, black and signal orange, bold condensed type. Also called a guided-selling assistant or product recommender demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical store tool, confident, a little sporty
+   IDEA: a shoebox end label: size block, bold model name, barcode rules
+   PICTURE: the live chat + agent trace is the picture; product cards look like box labels
+   COLOUR and TYPE: white, near-black, signal orange #ff4f00; Archivo condensed 800 + Archivo
+   LAYOUT: chat left, trace right, stacks below 860px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#5d5d5d,#a9a9a9);--line:light-dark(#111,#e8e8e8);--soft:light-dark(#f3f3f1,#1c1c1c);--acc:#ff4f00;--ok:light-dark(#1d6b38,#5fd08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:75%;font-weight:850;line-height:1.05;margin:0;text-wrap:balance}
+button,input,textarea{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{border-bottom:6px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(34px,5vw,52px)}
+.top h1 span{color:var(--acc)}
+.top p{margin:6px 0 0;color:var(--mut);max-width:62ch}
+.mode{font-size:14px;border:2px solid var(--line);padding:6px 12px;font-weight:700;white-space:nowrap}
+.mode.live{border-color:var(--ok);color:var(--ok)}
+</style>
+<header class="band top">
+  <div>
+    <h1>Stride <span>/</span> shoe advisor agent</h1>
+    <p>A working prototype: the shopper describes what they need, and the agent asks, searches, checks reviews and stock, then recommends. Catalog, reviews and inventory are simulated.</p>
+  </div>
+  <div class="mode" id="mode">Connecting to Claude…</div>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0;border-bottom:2px solid var(--line)}
+.chat{display:flex;flex-direction:column;min-height:620px;border-right:2px solid var(--line)}
+.log{flex:1;overflow-y:auto;padding:20px max(3vw,16px);display:flex;flex-direction:column;gap:14px;max-height:72vh}
+.msg{max-width:88%;padding:12px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.u{align-self:flex-end;background:var(--ink);color:var(--bg)}
+.msg.a{align-self:flex-start;background:var(--soft);border-left:5px solid var(--acc)}
+.msg.sys{align-self:center;font-size:14px;color:var(--mut);background:none;text-align:center}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;align-self:stretch}
+.card{border:2px solid var(--line);display:grid;grid-template-columns:58px 1fr;background:var(--bg)}
+.card .sz{background:var(--ink);color:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;font-stretch:75%;font-weight:850;font-size:13px;text-align:center;padding:6px}
+.card .sz b{font-size:26px;line-height:1}
+.card .bd{padding:10px 12px}
+.card h3{font-size:19px}
+.card .br{font-size:13px;color:var(--mut);font-weight:700}
+.card .pr{font-weight:800;white-space:nowrap}
+.card .why{font-size:14px;margin:6px 0 0}
+.card .st{font-size:13px;margin-top:6px;font-weight:700}
+.card .bars{height:10px;margin-top:8px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px)}
+.card.top1{border-color:var(--acc);box-shadow:6px 6px 0 var(--acc)}
+.presets{display:flex;gap:8px;overflow-x:auto;padding:12px max(3vw,16px) 0}
+.presets button{flex:none;border:2px solid var(--line);background:var(--bg);padding:8px 12px;font-size:14px;font-weight:700;cursor:pointer;min-height:44px}
+.presets button:hover{background:var(--soft)}
+form{display:flex;gap:8px;padding:12px max(3vw,16px) 20px}
+form textarea{flex:1;resize:none;border:2px solid var(--line);padding:10px 12px;font-size:16px;min-height:52px;background:var(--bg)}
+form button{background:var(--acc);color:#111;border:0;font-weight:850;padding:0 20px;min-height:52px;cursor:pointer}
+form button:disabled{opacity:.5;cursor:wait}
+</style>
+<main class="wrap">
+  <section class="chat" aria-label="Chat with the agent">
+    <div class="log" id="log" aria-live="polite">
+      <div class="msg a">Hi, I'm Stride. Tell me what you'll use the shoes for, your budget and your size, and I'll find a few that fit. If anything's unclear I'll ask first.</div>
+    </div>
+    <div class="presets" id="presets" aria-label="Demo scenarios"></div>
+    <form id="f">
+      <label for="q" style="position:absolute;left:-9999px">Message</label>
+      <textarea id="q" rows="1" placeholder="e.g. lightweight lifting shoe under $70, size 10"></textarea>
+      <button id="send" type="submit">Send</button>
+    </form>
+  </section>
+
+<style>
+.trace{display:flex;flex-direction:column}
+.trace header{padding:20px max(3vw,16px) 10px;border-bottom:2px solid var(--line);display:flex;justify-content:space-between;align-items:end;gap:10px}
+.trace h2{font-size:26px}
+.trace header button{border:2px solid var(--line);background:none;padding:6px 10px;font-weight:700;cursor:pointer;min-height:44px}
+.steps{list-style:none;margin:0;padding:12px max(3vw,16px);display:flex;flex-direction:column;gap:10px;overflow-y:auto;max-height:72vh}
+.steps li{border-left:4px solid var(--line);padding:4px 0 4px 12px;font-size:14px}
+.steps li.tool{border-color:var(--acc)}
+.steps li.hand{border-color:#c00;background:light-dark(#fff1ef,#2a1512)}
+.steps .k{font-weight:800;display:block}
+.steps code{font-size:12.5px;color:var(--mut);display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{color:var(--mut);font-size:14px}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}.chat{border-right:0;border-bottom:2px solid var(--line);min-height:0}.log{max-height:60vh}}
+</style>
+  <aside class="trace" aria-label="Agent trace">
+    <header><h2>Agent trace</h2><button id="reset" type="button">New session</button></header>
+    <ol class="steps" id="steps"><li class="empty">Each step the agent takes (clarify, tool call, decision, handoff) shows up here.</li></ol>
+  </aside>
+</main>
+
+<style>
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px}
+.about h3{font-size:22px;margin-bottom:6px}
+.about p,.about li{font-size:15px;color:var(--mut)}
+.about ul{padding-left:18px;margin:0}
+</style>
+<section class="band about">
+  <div><h3>Tools the agent can call</h3><ul><li><b>search_catalog</b>: filter by use, budget, size, material, washability</li><li><b>get_reviews</b>: rating, fit notes, return rate</li><li><b>check_inventory</b>: online and store stock by size</li><li><b>present_recommendations</b>: render product cards</li><li><b>request_human_handoff</b>: route to a fit specialist</li></ul></div>
+  <div><h3>When a human takes over</h3><ul><li>Foot pain, injury or orthotic needs</li><li>Nothing in stock in the shopper's size</li><li>Orders, returns or payment questions</li><li>The shopper asks for a person</li></ul></div>
+  <div><h3>Demo data</h3><p>24 simulated shoes across lifting, running, cross-training, casual and boots, with made-up prices, stock and review summaries for the prototype. They're not live retailer data.</p></div>
+</section>
+
+<script>
+{
+const CAT=[
+ ["c1","Converse","Chuck Taylor All Star High","lifting",65,"flat","canvas",true,0,["black","white"],4.6,"Flat, firm sole that's stable for squats and deadlifts. Narrow toe box; size down half.",0.09],
+ ["c2","Converse","Chuck 70 Low","lifting",85,"flat","canvas",true,0,["black","parchment"],4.7,"Thicker canvas and a cushier insole than the classic. Same flat base.",0.07],
+ ["c3","Vans","Authentic","lifting",60,"flat","canvas",true,0,["black","white","navy"],4.5,"All-canvas, machine-washes well. Waffle sole grips the platform.",0.08],
+ ["c4","Vans","Old Skool","casual",70,"flat","suede/canvas",false,0,["black/white"],4.6,"Great everyday shoe. Suede panels stain and stiffen if washed.",0.08],
+ ["c5","WHITIN","Minimalist Barefoot Trainer","lifting",35,"flat","knit",true,0,["black","grey"],4.3,"Zero-drop and very cheap. Wears out in months with heavy use.",0.12],
+ ["c6","Nordic Lifting","MEGIN","lifting",60,"flat","synthetic",false,0,["black","white"],4.4,"Purpose-built flat lifter with a midfoot strap. Runs true to size.",0.10],
+ ["c7","Adidas","Adipower III","lifting",220,"heeled","synthetic",false,20,["black/red"],4.8,"Raised heel for Olympic lifts and deep squats. Overkill for general gym use.",0.06],
+ ["c8","Reebok","Nano X5","cross-training",140,"firm","knit",false,7,["black","white","grey"],4.7,"Best all-rounder: stable for lifting, OK for short runs and classes.",0.07],
+ ["c9","PUMA","Fuse 3.0","cross-training",95,"firm","mesh",false,4,["black","white"],4.4,"Budget cross-trainer. Firm heel, flexible forefoot.",0.09],
+ ["c10","Nike","Metcon 9","cross-training",150,"firm","mesh",false,4,["black","white","volt"],4.6,"Very stable for lifting. Stiff for running more than a mile.",0.08],
+ ["c11","Nike","Pegasus 41","running",140,"cushioned","mesh",false,10,["black","grey","blue"],4.6,"Reliable daily trainer, fits most feet. Neutral support.",0.07],
+ ["c12","ASICS","Novablast 5","running",140,"cushioned","mesh",false,8,["black","white","mint"],4.7,"Bouncy and light for easy and tempo runs. Some say the heel is loose.",0.08],
+ ["c13","New Balance","Fresh Foam 1080 v14","running",165,"cushioned","knit",false,6,["black","grey"],4.7,"Plush long-run shoe with a wide option. Muted colorways.",0.06],
+ ["c14","New Balance","880 v15","running",140,"cushioned","mesh",false,10,["black","navy"],4.5,"Durable everyday runner with wide sizes.",0.06],
+ ["c15","Brooks","Adrenaline GTS 24","running",140,"cushioned","mesh",false,12,["black","grey"],4.7,"Stability shoe with guide rails for overpronation and flat feet.",0.07],
+ ["c16","HOKA","Clifton 10","running",150,"cushioned","mesh",false,8,["black","white"],4.6,"Max cushion that's still light. Good for walking-heavy jobs too.",0.08],
+ ["c17","Nike","C1TY","casual",100,"cushioned","mesh/synthetic",false,8,["black","grey"],4.2,"Street shoe with a foam cupsole. Fine for walking, not for training. Runs wide.",0.11],
+ ["c18","Adidas","Samba OG","casual",100,"flat","leather/suede",false,0,["black/white","white/green"],4.6,"Low-profile classic. Works for light lifting. Hard to find in stock.",0.07],
+ ["c19","Adidas","Gazelle","casual",100,"flat","suede",false,0,["black","navy","red"],4.5,"Slim suede sneaker. Don't machine wash.",0.08],
+ ["c20","Coach","Chukka Boot","boots",225,"lug","suede",false,10,["black"],4.4,"Black suede with a lug sole. Heel wears fast for heavy walkers.",0.09],
+ ["c21","Cole Haan","Berkshire Lug Chukka","boots",130,"lug","leather",false,10,["black","brown"],4.5,"Water-resistant leather with a chunky lug sole. Closest Coach alternative.",0.07],
+ ["c22","Clarks","Desert Boot","boots",150,"crepe","suede",false,5,["black","sand"],4.5,"Classic flat crepe sole. Crepe picks up dirt.",0.08],
+ ["c23","Timberland","6-Inch Premium","boots",200,"lug","leather",false,15,["wheat","black"],4.6,"Waterproof work-style boot. Heavy.",0.06],
+ ["c24","Allbirds","Wool Runner 2","casual",98,"cushioned","wool",true,7,["black","grey"],4.2,"Comfy all-day shoe that's machine washable. Not for running or lifting.",0.12]
+].map(r=>({id:r[0],brand:r[1],name:r[2],use:r[3],price:r[4],sole:r[5],upper:r[6],machine_washable:r[7],heel_drop_mm:r[8],colors:r[9],rating:r[10],review_summary:r[11],return_rate:r[12]}));
+
+const STORES=["Lynnwood","Seattle Downtown","Tulalip Outlets","Bellevue"];
+// deterministic mock stock
+function stock(id,size){let h=0;for(const ch of id+size)h=(h*31+ch.charCodeAt(0))%997;
+  const online=h%5===0?0:(h%9)+1;
+  const stores=STORES.map((s,i)=>({store:s,qty:((h>>i)+i)%4===0?0:((h+i*7)%3)}));
+  if(id==="c18")return{online:0,stores:stores.map(s=>({...s,qty:0}))};
+  return{online,stores};}
+
+const $=s=>document.querySelector(s);
+const log=$("#log"),steps=$("#steps");
+let history=[],busy=false,sample=null;
+
+function addMsg(text,cls){const d=document.createElement("div");d.className="msg "+cls;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+function step(kind,label,detail){const e=steps.querySelector(".empty");if(e)e.remove();
+  const li=document.createElement("li");li.className=kind;const k=document.createElement("span");k.className="k";k.textContent=label;li.appendChild(k);
+  if(detail){const c=document.createElement("code");c.textContent=detail;li.appendChild(c)}steps.appendChild(li);steps.scrollTop=steps.scrollHeight}
+const short=o=>{const s=JSON.stringify(o);return s.length>260?s.slice(0,257)+"…":s};
+
+function renderCards(items){const wrap=document.createElement("div");wrap.className="cards";
+  items.forEach((it,i)=>{const p=CAT.find(c=>c.id===it.id);if(!p)return;
+    const c=document.createElement("article");c.className="card"+(i===0?" top1":"");
+    const sz=document.createElement("div");sz.className="sz";const b=document.createElement("b");b.textContent=it.size||"—";sz.append(i===0?"TOP PICK":"ALT",b,"size");
+    const bd=document.createElement("div");bd.className="bd";
+    const br=document.createElement("div");br.className="br";br.textContent=p.brand+" · "+p.use;
+    const h=document.createElement("h3");h.textContent=p.name;
+    const pr=document.createElement("div");pr.className="pr";pr.textContent="$"+p.price+" · ★ "+p.rating;
+    const w=document.createElement("p");w.className="why";w.textContent=it.reason||"";
+    const st=document.createElement("div");st.className="st";
+    if(it.size){const s=stock(p.id,String(it.size));st.textContent=s.online?("In stock online ("+s.online+")"):("Online: sold out · stores: "+(s.stores.filter(x=>x.qty).map(x=>x.store).join(", ")||"none"));st.style.color=s.online?"var(--ok)":"var(--acc)"}
+    const bars=document.createElement("div");bars.className="bars";
+    bd.append(br,h,pr,w,st,bars);c.append(sz,bd);wrap.appendChild(c)});
+  log.appendChild(wrap);log.scrollTop=log.scrollHeight}
+
+// ---------- tools ----------
+const tools=[
+ {name:"search_catalog",description:"Search the store's shoe catalog. All filters optional. Returns up to 8 matches with specs.",
+  inputSchema:{type:"object",properties:{use:{type:"string",enum:["lifting","running","cross-training","casual","boots"]},max_price:{type:"number"},machine_washable:{type:"boolean"},sole:{type:"string",enum:["flat","heeled","firm","cushioned","lug","crepe"]},color:{type:"string"},keyword:{type:"string"}}},
+  execute(a){let r=CAT.filter(p=>(!a.use||p.use===a.use)&&(!a.max_price||p.price<=a.max_price)&&(a.machine_washable===undefined||p.machine_washable===a.machine_washable)&&(!a.sole||p.sole===a.sole)&&(!a.color||p.colors.some(c=>c.includes(a.color.toLowerCase())))&&(!a.keyword||(p.brand+" "+p.name+" "+p.review_summary).toLowerCase().includes(a.keyword.toLowerCase())));
+   return r.slice(0,8).map(({review_summary,return_rate,...x})=>x)}},
+ {name:"get_reviews",description:"Get review summary, rating and return rate for shoe ids.",
+  inputSchema:{type:"object",properties:{ids:{type:"array",items:{type:"string"}}},required:["ids"]},
+  execute(a){return a.ids.map(id=>{const p=CAT.find(c=>c.id===id);return p?{id,rating:p.rating,return_rate:p.return_rate,summary:p.review_summary}:{id,error:"not found"}})}},
+ {name:"check_inventory",description:"Check online and nearby store stock for one shoe id in one US size.",
+  inputSchema:{type:"object",properties:{id:{type:"string"},size:{type:"string"}},required:["id","size"]},
+  execute(a){if(!CAT.find(c=>c.id===a.id))throw new Error("unknown id");return{id:a.id,size:a.size,...stock(a.id,String(a.size))}}},
+ {name:"present_recommendations",description:"Show the shopper product cards. Call once per answer that recommends shoes. First item is the top pick. 1-3 items.",
+  inputSchema:{type:"object",properties:{items:{type:"array",items:{type:"object",properties:{id:{type:"string"},size:{type:"string"},reason:{type:"string",description:"One sentence, why it fits this shopper"}},required:["id","reason"]}}},required:["items"]},
+  execute(a){renderCards(a.items.slice(0,3));return{shown:a.items.length}}},
+ {name:"request_human_handoff",description:"Route the shopper to a human fit specialist. Use for foot pain/injury/orthotics, nothing in stock in their size, orders/returns/payment, or when they ask for a person.",
+  inputSchema:{type:"object",properties:{reason:{type:"string"},summary_for_agent:{type:"string"}},required:["reason","summary_for_agent"]},
+  execute(a){step("hand","Handoff to human specialist",a.reason+" — "+a.summary_for_agent);return{ticket:"FIT-"+(1000+Math.floor(Math.random()*9000)),eta_minutes:4}}}
+];
+const traced=tools.map(t=>({...t,execute:async inp=>{if(t.name!=="request_human_handoff")step("tool","Tool: "+t.name,short(inp));
+  try{const out=await t.execute(inp);if(t.name!=="present_recommendations"&&t.name!=="request_human_handoff")step("", "Result",short(out));return out}catch(e){step("hand","Tool error",String(e.message));throw e}}}));
+
+const SYS=`You are Stride, the shoe-shopping agent for an online multi-brand footwear store. You help a regular shopper find shoes.
+Workflow:
+1. Understand the need: use (lifting, running, cross-training, casual, boots), budget, US size, and any must-haves (washable, color, look). If use or size is missing and matters, ask at most two short questions and stop. Don't call tools yet.
+2. search_catalog with filters that match. If nothing comes back, relax one filter and say which.
+3. get_reviews for your top 3 candidates.
+4. check_inventory for each candidate in the shopper's size. Prefer in-stock shoes.
+5. present_recommendations with 1-3 items, top pick first, one-sentence reason each.
+6. Reply in 2-4 plain sentences: the pick, the main trade-off, one follow-up offer.
+If the shopper reveals a new priority, re-rank and present again, and say what changed.
+Call request_human_handoff (and tell the shopper) for foot pain, injury or orthotics; when nothing suitable is in stock anywhere in their size; for orders, returns or payment; or when asked for a person.
+Only recommend shoes returned by tools. No markdown, no bullet symbols, no emoji.`;
+
+async function runAgent(text){
+  history.push({role:"user",content:text});
+  step("","Shopper request",text);
+  const bubble=addMsg("Thinking…","a");
+  try{
+    const r=await sample([{role:"user",content:SYS+"\n\nConversation so far follows. Respond to the shopper's latest message."},{role:"assistant",content:"Understood."},...history],
+      {tools:traced,cache:false,onText:({text})=>{bubble.textContent=text}});
+    bubble.textContent=r.text||"(no reply)";history.push({role:"assistant",content:r.text||""});
+    log.appendChild(bubble);log.scrollTop=log.scrollHeight;step("","Agent reply",(r.text||"").slice(0,140));
+  }catch(e){
+    if(e&&e.code==="not_granted"){sample=null;setMode();bubble.remove();history.pop();return runScripted(text)}
+    bubble.textContent=e&&e.code==="rate_limited"?"I'm getting a lot of requests. Try again in a minute.":"Something went wrong reaching the model. Try again.";
+    step("hand","Error",(e&&e.message)||String(e));history.pop();
+  }}
+
+// ---------- scripted fallback (no model available) ----------
+let ctx={};
+function runScripted(text){
+  const t=text.toLowerCase();step("","Shopper request (scripted mode)",text);
+  if(/pain|hurt|ache|sore|injur|orthotic|plantar|return|refund|order|person|human/.test(t)){const out=traced[4].execute({reason:"Needs a specialist",summary_for_agent:text});
+    out.then(o=>addMsg("I'm connecting you with a fit specialist (ticket "+o.ticket+", about "+o.eta_minutes+" min). They'll have this chat so you won't need to repeat yourself.","a"));return}
+  const m=t.match(/\$?\s?(\d{2,3})\b(?!\s*(?:\.\d)?\s*(?:size))/);const sz=t.match(/size\s*(\d{1,2}(?:\.5)?)/);
+  if(/lift|squat|deadlift|gym/.test(t))ctx.use="lifting";else if(/run|jog|marathon/.test(t))ctx.use="running";else if(/boot|chukka/.test(t))ctx.use="boots";else if(/cross|class|hiit/.test(t))ctx.use="cross-training";else if(/everyday|casual|walk/.test(t))ctx.use=ctx.use||"casual";
+  if(m&&!sz?.[0].includes(m[1]))ctx.max=+m[1];if(sz)ctx.size=sz[1];if(/wash/.test(t))ctx.wash=true;
+  if(!ctx.use||!ctx.size){const q=[!ctx.use&&"What will you mostly use them for: lifting, running, everyday or boots?",!ctx.size&&"What's your US size?"].filter(Boolean).join(" ");step("","Decision: ask clarifying question",q);addMsg(q,"a");return}
+  Promise.resolve().then(async()=>{
+    let res=await traced[0].execute({use:ctx.use,max_price:ctx.max,machine_washable:ctx.wash});
+    if(!res.length&&ctx.max){step("","Decision: relax budget filter","");res=await traced[0].execute({use:ctx.use,machine_washable:ctx.wash})}
+    const ids=res.slice(0,3).map(r=>r.id);if(!ids.length){addMsg("I couldn't find a match. Want me to widen the search?","a");return}
+    const rev=await traced[1].execute({ids});const inv=[];for(const id of ids)inv.push(await traced[2].execute({id,size:ctx.size}));
+    const ranked=ids.map((id,i)=>({id,score:rev[i].rating-rev[i].return_rate*3+(inv[i].online?1:inv[i].stores.some(s=>s.qty)?0.3:-2)})).sort((a,b)=>b.score-a.score);
+    step("","Decision: rank by rating, returns, stock",ranked.map(r=>r.id+" "+r.score.toFixed(2)).join(", "));
+    await traced[3].execute({items:ranked.map(r=>{const p=CAT.find(c=>c.id===r.id);return{id:r.id,size:ctx.size,reason:p.review_summary}})});
+    const top=CAT.find(c=>c.id===ranked[0].id);addMsg("My top pick is the "+top.brand+" "+top.name+" at $"+top.price+". "+(ctx.wash?"I kept it to machine-washable uppers. ":"")+"Want me to compare it with the alternatives?","a")});
+}
+
+// ---------- UI ----------
+const PRESETS=["Lightweight lifting shoe under $70, size 10","Actually the main thing is I want to machine wash them","Running shoe for flat feet, size 9.5, under $150","Black suede chukka with a lug sole like the Coach one, size 11","My heel hurts after runs. What should I get?"];
+$("#presets").innerHTML=PRESETS.map((p,i)=>`<button type="button" data-i="${i}">${p}</button>`).join("");
+$("#presets").addEventListener("click",e=>{const b=e.target.closest("button");if(b)send(PRESETS[+b.dataset.i])});
+$("#f").addEventListener("submit",e=>{e.preventDefault();const v=$("#q").value.trim();if(v){$("#q").value="";send(v)}});
+$("#q").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#f").requestSubmit()}});
+$("#reset").addEventListener("click",()=>{history=[];ctx={};log.innerHTML="";addMsg("New session. What are you shopping for?","a");steps.innerHTML='<li class="empty">Trace cleared.</li>'});
+async function send(text){if(busy)return;busy=true;$("#send").disabled=true;addMsg(text,"u");
+  try{if(sample)await runAgent(text);else runScripted(text)}finally{busy=false;$("#send").disabled=false}}
+function setMode(){const m=$("#mode");if(sample){m.textContent="Live: Claude-powered agent";m.className="mode live"}else{m.textContent="Standalone demo mode: rule-based agent, same tools";m.className="mode"}}
+(async()=>{const local=location.protocol==="file:"||window.top===window.self;for(let i=0;!local&&i<20&&!(window.claude&&window.claude.use);i++)await new Promise(r=>setTimeout(r,250));
+  try{sample=window.claude&&window.claude.use?await window.claude.use("sample"):null}catch(e){sample=null}setMode()})();
+setTimeout(()=>{if($("#mode").textContent.startsWith("Connecting"))setMode()},12000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,536 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Securing the Pit Wall — Slides</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>body{margin:0;background:#2a2a2a;font-family:Inter,system-ui,sans-serif}header{color:#eee;max-width:1280px;margin:0 auto;padding:20px 16px;display:flex;justify-content:space-between;gap:12px;font-size:14px}header a{color:#f0804a}
+.frame{margin:0 auto 24px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.4)}.frame>section{width:1920px;height:1080px;box-sizing:border-box;position:relative;transform-origin:0 0;overflow:hidden}
+section *{box-sizing:border-box}section h1,section h2,section h3,section p{margin:0}svg.cn{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}x-shape{display:block}th,td{padding:12px 16px}table{border-collapse:collapse;width:100%}
+</style></head><body><header><strong>Securing the Pit Wall — Slides</strong><a href="../../#work">← Back to portfolio</a></header>
+<div class="frame"><section id="cover" data-transition="fade" style="background:#13171E;color:#F4F1EA;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;justify-content:center;gap:28px">
+<div style="width:120px;height:12px;background:#FF8000"></div>
+<p style="font-size:32px;color:#FF8000;font-weight:600;letter-spacing:2px;text-transform:uppercase">MSIS 512 · Autumn 2026 · Team project</p>
+<h1 style="font-family:'Oswald', Arial, sans-serif;font-size:120px;font-weight:600;line-height:1.1">Securing the pit wall</h1>
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:500;line-height:1.15;color:#F4F1EA">Information security at McLaren Racing</h2>
+<p style="font-size:32px;color:#A9B3C1">Identity, third-party access and recovery across a partner-built network</p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#A9B3C1">Team project · Presented Nov 21, 2026</p>
+
+</section>
+</div><div class="frame"><section id="problem" data-transition="fade" style="background:#F4F1EA;color:#13171E;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Motivation, audience and problem</h2>
+<div style="display:flex;gap:32px">
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#FBF9F4;border:1px solid #D9D2C2;border-radius:16px;padding:40px">
+<p style="font-size:24px;color:#B34A00;font-weight:600;letter-spacing:2px;text-transform:uppercase">Motivation</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:44px;font-weight:600;line-height:1.15">F1 runs on data</h3>
+<p style="font-size:32px;color:#4A5260">About 300 sensors and about 100,000 data points per second on each car (Dell).</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#FBF9F4;border:1px solid #D9D2C2;border-radius:16px;padding:40px">
+<p style="font-size:24px;color:#B34A00;font-weight:600;letter-spacing:2px;text-transform:uppercase">Audience</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:44px;font-weight:600;line-height:1.15">McLaren’s leadership</h3>
+<p style="font-size:32px;color:#4A5260">Executives deciding security spend, and partners such as Cisco, Darktrace and Rubrik who run the stack.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#13171E;color:#F4F1EA;border-radius:16px;padding:40px">
+<p style="font-size:24px;color:#FF8000;font-weight:600;letter-spacing:2px;text-transform:uppercase">Problem</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:44px;font-weight:600;line-height:1.15">The exposure is not the car</h3>
+<p style="font-size:32px;color:#D6DCE5">The largest risk is identity, third-party access and recovery across a partner-built, partly temporary network.</p>
+</div>
+</div>
+<p style="font-size:32px;line-height:1.4"><span style="color:#B34A00;font-weight:600">Our goal: </span>show McLaren’s leadership that security spend should follow risk, not sponsorship visibility.</p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#4A5260">Sources: Dell (telemetry figures); Cisco; team report §1</p>
+
+</section>
+</div><div class="frame"><section id="questions" data-transition="fade" style="background:#13171E;color:#F4F1EA;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Questions we answer</h2>
+<table style="font-size:24px;color:#F4F1EA">
+<tr style="background:#FF8000"><th style="width:58%;color:#13171E;text-align:left">Assignment question</th><th style="width:42%;color:#13171E;text-align:left">Where we answer it</th></tr>
+<tr style="background:#1C222C"><td>What does the business do, who are its customers, what is its business model?</td><td>McLaren Racing: business model</td></tr>
+<tr style="background:#232A36"><td>What is the key security issue?</td><td>Our thesis; incident evidence</td></tr>
+<tr style="background:#1C222C"><td>What role does networking technology play?</td><td>Race data crosses five stages; why availability comes first</td></tr>
+<tr style="background:#232A36"><td>What issues and challenges does the business face?</td><td>Benchmarks; ranked risks; NIST CSF 2.0 gap analysis</td></tr>
+<tr style="background:#1C222C"><td>How does it deal with security and other technology risk?</td><td>How McLaren manages technology risk today</td></tr>
+<tr style="background:#232A36"><td>What can improve, and what comes next?</td><td>Recommendations; roadmap; future directions</td></tr>
+</table>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#A9B3C1">Questions from the MSIS 512 team project guide, Autumn 2026</p>
+
+</section>
+</div><div class="frame"><section id="business" data-transition="fade" style="background:#13171E;color:#F4F1EA;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">McLaren Racing: business model</h2>
+<div style="display:flex;gap:32px">
+<div style="flex:1;display:flex;flex-direction:column;gap:8px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:32px">
+<p style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;color:#FF8000;line-height:1.1">£588.5m</p>
+<p style="font-size:24px;color:#A9B3C1">2025 turnover, up about 20% on the filing’s 2024 comparative</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:32px">
+<p style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;color:#FF8000;line-height:1.1">70–75%</p>
+<p style="font-size:24px;color:#A9B3C1">Share of revenue that is commercial (Forbes estimate)</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:32px">
+<p style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;color:#FF8000;line-height:1.1">1,246</p>
+<p style="font-size:24px;color:#A9B3C1">Employees in 2025, up from 1,123</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:32px">
+<p style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;color:#FF8000;line-height:1.1">~$4bn</p>
+<p style="font-size:24px;color:#A9B3C1">Valuation in a reported stake sale (InsiderSport)</p>
+</div>
+</div>
+<div data-text style="display:flex;flex-direction:column;gap:16px">
+<ul style="font-size:32px;color:#F4F1EA;line-height:1.4">
+<li>What it does: races the McLaren Mastercard F1 Team and an IndyCar team; IndyCar is about 10% of revenue.</li>
+<li>Customers and model: sponsors and partners pay for exposure (Mastercard title deal worth up to $100m), plus F1 prize money (about $165.8m in 2025, fourth).</li>
+<li>2025 operating loss £42.8m; loss for the year £17.4m after a £136.2m share-based payment charge.</li>
+</ul>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#A9B3C1">Sources: McLaren accounts via GPFans; Forbes; Crash.net; The Athletic via InsiderSport; PlanetF1</p>
+
+</section>
+</div><div class="frame"><section id="network" data-transition="fade" style="background:#F4F1EA;color:#13171E;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Race data crosses five stages</h2>
+<div style="display:flex;align-items:stretch;gap:12px">
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#FBF9F4;border:1px solid #D9D2C2;border-radius:16px;padding:24px">
+<p style="font-size:24px;color:#B34A00;font-weight:600">1</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:32px;font-weight:600;line-height:1.15">Car</h3>
+<p style="font-size:24px;color:#4A5260">About 300 sensors</p>
+<p style="font-size:24px;color:#13171E;font-weight:600">Partners</p>
+<p style="font-size:24px;color:#4A5260">Not public</p>
+</div>
+<x-shape style="clip-path:polygon(0 30%,60% 30%,60% 0,100% 50%,60% 100%,60% 70%,0 70%);background:#FF8000;width:40px;height:24px;align-self:center"></x-shape>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#FBF9F4;border:1px solid #D9D2C2;border-radius:16px;padding:24px">
+<p style="font-size:24px;color:#B34A00;font-weight:600">2</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:32px;font-weight:600;line-height:1.15">Pit wall and garage</h3>
+<p style="font-size:24px;color:#4A5260">Wi-Fi 6E access points</p>
+<p style="font-size:24px;color:#13171E;font-weight:600">Partners</p>
+<p style="font-size:24px;color:#4A5260">Cisco, ThousandEyes</p>
+</div>
+<x-shape style="clip-path:polygon(0 30%,60% 30%,60% 0,100% 50%,60% 100%,60% 70%,0 70%);background:#FF8000;width:40px;height:24px;align-self:center"></x-shape>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#FBF9F4;border:1px solid #D9D2C2;border-radius:16px;padding:24px">
+<p style="font-size:24px;color:#B34A00;font-weight:600">3</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:32px;font-weight:600;line-height:1.15">Mobile data center</h3>
+<p style="font-size:24px;color:#4A5260">Rebuilt 24 times a season</p>
+<p style="font-size:24px;color:#13171E;font-weight:600">Partners</p>
+<p style="font-size:24px;color:#4A5260">Splunk, Cisco</p>
+</div>
+<x-shape style="clip-path:polygon(0 30%,60% 30%,60% 0,100% 50%,60% 100%,60% 70%,0 70%);background:#FF8000;width:40px;height:24px;align-self:center"></x-shape>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#FBF9F4;border:1px solid #D9D2C2;border-radius:16px;padding:24px">
+<p style="font-size:24px;color:#B34A00;font-weight:600">4</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:32px;font-weight:600;line-height:1.15">MPLS wide-area link</h3>
+<p style="font-size:24px;color:#4A5260">100 Mbps link home</p>
+<p style="font-size:24px;color:#13171E;font-weight:600">Partners</p>
+<p style="font-size:24px;color:#4A5260">Carrier not public</p>
+</div>
+<x-shape style="clip-path:polygon(0 30%,60% 30%,60% 0,100% 50%,60% 100%,60% 70%,0 70%);background:#FF8000;width:40px;height:24px;align-self:center"></x-shape>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#FBF9F4;border:1px solid #D9D2C2;border-radius:16px;padding:24px">
+<p style="font-size:24px;color:#B34A00;font-weight:600">5</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:32px;font-weight:600;line-height:1.15">McLaren Technology Centre</h3>
+<p style="font-size:24px;color:#4A5260">Factory and data analysis</p>
+<p style="font-size:24px;color:#13171E;font-weight:600">Partners</p>
+<p style="font-size:24px;color:#4A5260">Splunk, Rubrik</p>
+</div>
+</div>
+<div style="background:#13171E;color:#F4F1EA;border-radius:16px;padding:28px 40px">
+<p style="font-size:32px;line-height:1.35"><span style="color:#FF8000;font-weight:600">Security partners span every stage: </span>Darktrace, Trend Micro, Rubrik and Immersive Labs.</p>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#4A5260">Sources: Cisco blog; SDxCentral; Moor Insights (Wi-Fi 6E); Splunk case study; Darktrace on mclaren.com</p>
+
+</section>
+</div><div class="frame"><section id="availability" data-transition="fade" style="background:#13171E;color:#F4F1EA;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Why availability comes first</h2>
+<div style="display:flex;gap:32px">
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:40px">
+<p style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;color:#FF8000;line-height:1.1">18,000</p>
+<p style="font-size:32px;color:#F4F1EA">parts change about every six weeks</p>
+<p style="font-size:24px;color:#A9B3C1">Constant change on the data estate (Splunk)</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:40px">
+<p style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;color:#FF8000;line-height:1.1">24</p>
+<p style="font-size:32px;color:#F4F1EA">locations the team operates from</p>
+<p style="font-size:24px;color:#A9B3C1">“Across the globe,” year-round (Cisco)</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:40px">
+<p style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;color:#FF8000;line-height:1.1">0 laps</p>
+<p style="font-size:32px;color:#F4F1EA">if a server is unavailable, the car cannot go on track</p>
+<p style="font-size:24px;color:#A9B3C1">Splunk McLaren case study</p>
+</div>
+</div>
+<p style="font-size:32px;color:#D6DCE5;line-height:1.4">In the CIA triad, availability and integrity carry more weight here than confidentiality alone.</p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#A9B3C1">Sources: Splunk McLaren case study; Cisco (why-cisco, McLaren page)</p>
+
+</section>
+</div><div class="frame"><section id="thesis" data-transition="fade" style="background:#FF8000;color:#13171E;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;justify-content:center;gap:48px">
+<p style="font-size:32px;font-weight:600;letter-spacing:2px;text-transform:uppercase">Our thesis</p>
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.15">McLaren’s biggest exposure is identity, vendor access and recovery across a partner-built network, not the car’s electronics.</h2>
+<div style="display:flex;gap:32px">
+<div style="flex:1;border-top:4px solid #13171E;padding:24px 0 0">
+<p style="font-size:32px;line-height:1.35">Third parties sit in every stage of the data path.</p>
+</div>
+<div style="flex:1;border-top:4px solid #13171E;padding:24px 0 0">
+<p style="font-size:32px;line-height:1.35">Peers were exposed through credentials and authorization flaws.</p>
+</div>
+<div style="flex:1;border-top:4px solid #13171E;padding:24px 0 0">
+<p style="font-size:32px;line-height:1.35">Security spend should follow risk, not sponsorship visibility.</p>
+</div>
+</div>
+
+</section>
+</div><div class="frame"><section id="incidents" data-transition="fade" style="background:#F4F1EA;color:#13171E;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Incident evidence from peers</h2>
+<table style="font-size:24px;color:#13171E">
+<tr style="background:#13171E"><th style="width:12%;color:#F4F1EA;text-align:left">Date</th><th style="width:18%;color:#F4F1EA;text-align:left">Who</th><th style="width:44%;color:#F4F1EA;text-align:left">What happened</th><th style="width:26%;color:#F4F1EA;text-align:left">Lesson</th></tr>
+<tr style="background:#ECE7DB"><td>Oct 2025</td><td>FIA portal</td><td>Mass assignment let researchers self-assign admin; about 7,000 drivers listed</td><td>Authorization flaw</td></tr>
+<tr><td>Jul 2024</td><td>FIA</td><td>Phishing of two email accounts; Swiss and French regulators notified</td><td>Identity</td></tr>
+<tr style="background:#ECE7DB"><td>Jul 2024</td><td>Mercedes</td><td>CrowdStrike outage; impact minimal</td><td>Recovery</td></tr>
+<tr><td>Jun 2024</td><td>TeamViewer</td><td>APT29 in through a standard employee account</td><td>Supplier risk</td></tr>
+<tr style="background:#ECE7DB"><td>Oct 2022</td><td>Ferrari</td><td>RansomEXX claim of 7GB; Ferrari denied it</td><td>Claim, unverified</td></tr>
+<tr><td>Mar 2021</td><td>Williams</td><td>AR app back end accessed; Williams says core systems untouched</td><td>Fan-facing app</td></tr>
+</table>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#4A5260">No public McLaren breach found. Sources: ian.sh/fia; BleepingComputer; Computer Weekly; Grandprix.com</p>
+
+</section>
+</div><div class="frame"><section id="competitors" data-transition="fade" style="background:#13171E;color:#F4F1EA;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Competitors: money and exposure</h2>
+<table style="font-size:24px;color:#F4F1EA">
+<tr style="background:#FF8000"><th style="width:18%;color:#13171E;text-align:left">Team</th><th style="width:22%;color:#13171E;text-align:left">2025 prize money</th><th style="width:60%;color:#13171E;text-align:left">Public security record</th></tr>
+<tr style="background:#1C222C"><td>Ferrari</td><td>$277.7m</td><td>2022 RansomEXX claim of 7GB; Ferrari denied it</td></tr>
+<tr style="background:#232A36"><td>Mercedes</td><td>$230.8m</td><td>2024 CrowdStrike outage, minimal impact; 2015 insider case</td></tr>
+<tr style="background:#1C222C"><td>Red Bull</td><td>$202.9m</td><td>Not covered in our research</td></tr>
+<tr style="background:#232A36"><td>McLaren</td><td>about $165.8m</td><td>No public breach found; broad partner stack</td></tr>
+<tr style="background:#1C222C"><td>Williams</td><td>Not collected</td><td>2021 AR app back end accessed; core systems untouched</td></tr>
+</table>
+<p style="font-size:32px;color:#D6DCE5;line-height:1.4">McLaren is fourth on prize money, so it cannot outspend the top three; it has to spend more precisely.</p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#A9B3C1">Sources: PlanetF1 (prize money, a calculation); Computer Weekly; Grandprix.com; Reuters via WardsAuto</p>
+
+</section>
+</div><div class="frame"><section id="benchmarks" data-transition="fade" style="background:#13171E;color:#F4F1EA;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Industry benchmarks</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px">
+<div style="display:flex;flex-direction:column;gap:8px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:28px">
+<p style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;color:#FF8000;line-height:1.1">30%</p>
+<p style="font-size:24px;color:#D6DCE5">of breaches involve a third party, up from 15%</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:28px">
+<p style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;color:#FF8000;line-height:1.1">#1</p>
+<p style="font-size:24px;color:#D6DCE5">entry route is credential abuse; exploited vulnerabilities add 20%</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:28px">
+<p style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;color:#FF8000;line-height:1.1">22%</p>
+<p style="font-size:24px;color:#D6DCE5">of exploitation targets are edge devices and VPNs; median fix 32 days</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:28px">
+<p style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;color:#FF8000;line-height:1.1">44%</p>
+<p style="font-size:24px;color:#D6DCE5">of breaches involve ransomware; median payment $115k</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:28px">
+<p style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;color:#FF8000;line-height:1.1">20%</p>
+<p style="font-size:24px;color:#D6DCE5">of manufacturing breaches are espionage, versus 3% before</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:28px">
+<p style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;color:#FF8000;line-height:1.1">$4.44m</p>
+<p style="font-size:24px;color:#D6DCE5">global average breach cost; 241 days to identify and contain</p>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#A9B3C1">Verizon DBIR 2025 (12,195 breaches); IBM 2025 via Northdoor ($4.44m; 181 + 60 = 241 days)</p>
+
+</section>
+</div><div class="frame"><section id="risks" data-transition="fade" style="background:#F4F1EA;color:#13171E;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Ranked risks and downside</h2>
+<table style="font-size:24px;color:#13171E">
+<tr style="background:#13171E"><th style="width:8%;color:#F4F1EA;text-align:left">Rank</th><th style="width:27%;color:#F4F1EA;text-align:left">Risk</th><th style="width:65%;color:#F4F1EA;text-align:left">Why it ranks here</th></tr>
+<tr style="background:#ECE7DB"><td>1</td><td>Identity compromise</td><td>Credential abuse is the top breach route (DBIR)</td></tr>
+<tr><td>2</td><td>Third-party failure</td><td>30% of breaches; TeamViewer and CrowdStrike cases</td></tr>
+<tr style="background:#ECE7DB"><td>3</td><td>App authorization flaws</td><td>FIA driver portal and Williams AR app</td></tr>
+<tr><td>4</td><td>Ransomware or outage</td><td>44% of breaches; no server, no track time</td></tr>
+<tr style="background:#ECE7DB"><td>5</td><td>Insider IP theft</td><td>Mercedes v. Hoyle (Dec 2015, year inferred); Spygate (2007)</td></tr>
+</table>
+<div style="background:#13171E;color:#F4F1EA;border-radius:16px;padding:28px 40px;display:flex;flex-direction:column;gap:8px">
+<p style="font-size:24px;color:#FF8000;font-weight:600;letter-spacing:2px;text-transform:uppercase">Downside sizing (our arithmetic)</p>
+<p style="font-size:32px;line-height:1.35">UK GDPR ceiling: higher of £17.5m or 4% of turnover, and 4% of £588.5m is about £23.5m. An average breach ($4.44m) is about 2.1% of the $215m cap.</p>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#4A5260">Ranking is our judgment. Sources: Verizon DBIR 2025; IBM 2025; UK GDPR (ICO); McLaren accounts</p>
+
+</section>
+</div><div class="frame"><section id="controls" data-transition="fade" style="background:#13171E;color:#F4F1EA;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">How McLaren manages technology risk today</h2>
+<table style="font-size:24px;color:#F4F1EA">
+<tr style="background:#FF8000"><th style="width:20%;color:#13171E;text-align:left">Partner</th><th style="width:50%;color:#13171E;text-align:left">Role in risk management</th><th style="width:30%;color:#13171E;text-align:left">Public since</th></tr>
+<tr style="background:#1C222C"><td>Darktrace</td><td>AI detection and autonomous response, car IoT to cloud</td><td>Feb 2020</td></tr>
+<tr style="background:#232A36"><td>Immersive Labs</td><td>Workforce cyber skills</td><td>Dec 2021</td></tr>
+<tr style="background:#1C222C"><td>Trend Micro</td><td>Official partner; helps protect operational systems and data</td><td>Sept 2025</td></tr>
+<tr style="background:#232A36"><td>Rubrik</td><td>Resilience and recovery</td><td>Jan 2026</td></tr>
+<tr style="background:#1C222C"><td>Cisco, Splunk</td><td>Network, monitoring (ThousandEyes), data platform</td><td>Extended Jul 2026</td></tr>
+</table>
+<p style="font-size:32px;color:#D6DCE5;line-height:1.4">The pattern is buy and partner: detect, train, recover. What is not public is who owns the risk.</p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#A9B3C1">Sources: mclaren.com (Darktrace, Trend Micro); Business Wire (Rubrik, Immersive Labs); Cisco newsroom</p>
+
+</section>
+</div><div class="frame"><section id="nist" data-transition="fade" style="background:#13171E;color:#F4F1EA;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Gap analysis: NIST CSF 2.0</h2>
+<table style="font-size:24px;color:#F4F1EA">
+<tr style="background:#FF8000"><th style="width:13%;color:#13171E;text-align:left">Function</th><th style="width:42%;color:#13171E;text-align:left">Public evidence</th><th style="width:45%;color:#13171E;text-align:left">Gap (our inference)</th></tr>
+<tr style="background:#1C222C"><td>Govern</td><td>Spend visible through partner brands</td><td>Cost-cap treatment of security unconfirmed</td></tr>
+<tr style="background:#232A36"><td>Identify</td><td>24 locations; 18,000 parts per six weeks</td><td>No public third-party access inventory</td></tr>
+<tr style="background:#1C222C"><td>Protect</td><td>Cisco Wi-Fi 6E access points; Trend Micro (Sept 2025)</td><td>Identity and VPN patching not evidenced</td></tr>
+<tr style="background:#232A36"><td>Detect</td><td>Darktrace (since 2020), Splunk, ThousandEyes</td><td>Strongest area; partner coverage unknown</td></tr>
+<tr style="background:#1C222C"><td>Respond</td><td>Immersive Labs training (Dec 2021)</td><td>No public playbook or recovery objectives</td></tr>
+<tr style="background:#232A36"><td>Recover</td><td>Rubrik (Jan 2026)</td><td>Race-weekend drills not public</td></tr>
+</table>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#A9B3C1">Sources: McLaren.com; Business Wire (Rubrik); Cisco; Splunk; NIST CSF 2.0. Gaps are inference.</p>
+
+</section>
+</div><div class="frame"><section id="concepts" data-transition="fade" style="background:#F4F1EA;color:#13171E;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Course concepts applied</h2>
+<table style="font-size:24px;color:#13171E">
+<tr style="background:#13171E"><th style="width:30%;color:#F4F1EA;text-align:left">Concept</th><th style="width:70%;color:#F4F1EA;text-align:left">Where it shows up at McLaren</th></tr>
+<tr style="background:#ECE7DB"><td>CIA triad</td><td>Availability and integrity first: no data link, no track time</td></tr>
+<tr><td>Network segmentation</td><td>Garage, mobile rig and Woking should not trust each other by default</td></tr>
+<tr style="background:#ECE7DB"><td>Authentication and access</td><td>Conditional access and MFA for staff and partners</td></tr>
+<tr><td>Third-party risk</td><td>Vendors in every stage of the data path</td></tr>
+<tr style="background:#ECE7DB"><td>Secure web and APIs</td><td>OWASP API Top 10 2023: mass assignment at the FIA portal</td></tr>
+<tr><td>Encryption in transit</td><td>MPLS and venue links, including untrusted venue 5G</td></tr>
+<tr style="background:#ECE7DB"><td>Incident response, recovery</td><td>Rubrik resilience; drills for race weekends</td></tr>
+</table>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#4A5260">Sources: OWASP API Security Top 10 2023; NIST CSF 2.0; team report §8 (concept names are standard)</p>
+
+</section>
+</div><div class="frame"><section id="recs" data-transition="fade" style="background:#13171E;color:#F4F1EA;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Eight recommendations</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:24px">
+<div style="display:flex;flex-direction:column;gap:12px;background:#1C222C;border:3px solid #FF8000;border-radius:16px;padding:28px">
+<p style="font-size:24px;color:#FF8000;font-weight:600">R1 · First</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:32px;font-weight:600;line-height:1.15">Identity controls</h3>
+<p style="font-size:24px;color:#D6DCE5">MFA and conditional access for staff and partners</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#1C222C;border:3px solid #FF8000;border-radius:16px;padding:28px">
+<p style="font-size:24px;color:#FF8000;font-weight:600">R2 · First</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:32px;font-weight:600;line-height:1.15">Third-party access program</h3>
+<p style="font-size:24px;color:#D6DCE5">Inventory, least privilege and review of every vendor</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:28px">
+<p style="font-size:24px;color:#A9B3C1;font-weight:600">R3</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:32px;font-weight:600;line-height:1.15">Authorization testing</h3>
+<p style="font-size:24px;color:#D6DCE5">Test partner and fan apps; publish a disclosure policy</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:28px">
+<p style="font-size:24px;color:#A9B3C1;font-weight:600">R4</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:32px;font-weight:600;line-height:1.15">Edge and VPN patching</h3>
+<p style="font-size:24px;color:#D6DCE5">Cut the 32-day median fix time</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#1C222C;border:3px solid #FF8000;border-radius:16px;padding:28px">
+<p style="font-size:24px;color:#FF8000;font-weight:600">R5 · First</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:32px;font-weight:600;line-height:1.15">Race-weekend recovery drills</h3>
+<p style="font-size:24px;color:#D6DCE5">Rehearse restoring the rig and Woking link</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:28px">
+<p style="font-size:24px;color:#A9B3C1;font-weight:600">R6</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:32px;font-weight:600;line-height:1.15">Insider and IP controls</h3>
+<p style="font-size:24px;color:#D6DCE5">Data-loss controls on design files</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:28px">
+<p style="font-size:24px;color:#A9B3C1;font-weight:600">R7</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:32px;font-weight:600;line-height:1.15">Security governance</h3>
+<p style="font-size:24px;color:#D6DCE5">Named owner and board-level reporting</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:28px">
+<p style="font-size:24px;color:#A9B3C1;font-weight:600">R8</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:32px;font-weight:600;line-height:1.15">GenAI use policy</h3>
+<p style="font-size:24px;color:#D6DCE5">15% of staff use GenAI at work; 72% of them on personal email</p>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#A9B3C1">Orange outline = do first. Sources: Verizon DBIR 2025; team report §7</p>
+
+</section>
+</div><div class="frame"><section id="roadmap" data-transition="fade" style="background:#F4F1EA;color:#13171E;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Roadmap: first 12 months</h2>
+<div style="display:flex;gap:32px">
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#FBF9F4;border:1px solid #D9D2C2;border-top:8px solid #FF8000;border-radius:16px;padding:32px">
+<p style="font-size:24px;color:#B34A00;font-weight:600;letter-spacing:2px;text-transform:uppercase">Days 0–90</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:44px;font-weight:600;line-height:1.15">Foundations</h3>
+<p style="font-size:32px;color:#4A5260;line-height:1.4">R1 identity, R3 authorization testing, R4 patching, R7 governance, R8 GenAI policy</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#FBF9F4;border:1px solid #D9D2C2;border-top:8px solid #FF8000;border-radius:16px;padding:32px">
+<p style="font-size:24px;color:#B34A00;font-weight:600;letter-spacing:2px;text-transform:uppercase">Months 3–6</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:44px;font-weight:600;line-height:1.15">Resilience and partners</h3>
+<p style="font-size:32px;color:#4A5260;line-height:1.4">R5 recovery drills, R2 third-party access controls</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#FBF9F4;border:1px solid #D9D2C2;border-top:8px solid #FF8000;border-radius:16px;padding:32px">
+<p style="font-size:24px;color:#B34A00;font-weight:600;letter-spacing:2px;text-transform:uppercase">Months 6–12</p>
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:44px;font-weight:600;line-height:1.15">Protect the IP</h3>
+<p style="font-size:32px;color:#4A5260;line-height:1.4">R6 insider and IP controls</p>
+</div>
+</div>
+<div style="background:#13171E;color:#F4F1EA;border-radius:16px;padding:28px 40px">
+<p style="font-size:32px;line-height:1.35"><span style="color:#FF8000;font-weight:600">Why R1, R2 and R5 lead: </span>they address the top two ranked risks and the availability constraint.</p>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#4A5260">Source: team report §7. Timing is our proposal; no McLaren budget data is public.</p>
+
+</section>
+</div><div class="frame"><section id="future" data-transition="fade" style="background:#13171E;color:#F4F1EA;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Future directions</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:32px">
+<div style="display:flex;flex-direction:column;gap:12px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:36px">
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:44px;font-weight:600;line-height:1.15;color:#FF8000">AI in operations</h3>
+<p style="font-size:32px;color:#D6DCE5;line-height:1.35">Cisco extended the partnership on July 6, 2026; AI tools widen what needs securing.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:36px">
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:44px;font-weight:600;line-height:1.15;color:#FF8000">Observability meets security</h3>
+<p style="font-size:32px;color:#D6DCE5;line-height:1.35">Splunk now sits under Cisco, so monitoring and security tooling converge.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:36px">
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:44px;font-weight:600;line-height:1.15;color:#FF8000">Supplier rules as a model</h3>
+<p style="font-size:32px;color:#D6DCE5;line-height:1.35">The FIA’s 2026 rules limit fuel and oil suppliers’ access to engine IP, a model for partner access.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#1C222C;border:1px solid #2C3440;border-radius:16px;padding:36px">
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:44px;font-weight:600;line-height:1.15;color:#FF8000">Venue 5G as untrusted</h3>
+<p style="font-size:32px;color:#D6DCE5;line-height:1.35">Treat circuit networks, such as Silverstone’s permanent 5G, as untrusted and encrypt end to end.</p>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#A9B3C1">Sources: Cisco newsroom (July 2026); Motorsport.com (FIA rule); Mobile World Live (Silverstone)</p>
+
+</section>
+</div><div class="frame"><section id="limits" data-transition="fade" style="background:#F4F1EA;color:#13171E;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Limitations</h2>
+<div style="display:flex;gap:32px">
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#FBF9F4;border:1px solid #D9D2C2;border-radius:16px;padding:36px">
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:44px;font-weight:600;line-height:1.15">Documented</h3>
+<ul style="font-size:32px;color:#4A5260;line-height:1.4">
+<li>Partner contracts and dates</li>
+<li>McLaren financials</li>
+<li>Peer incidents</li>
+<li>DBIR and IBM figures</li>
+</ul>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#13171E;color:#F4F1EA;border-radius:16px;padding:36px">
+<h3 style="font-family:'Oswald', Arial, sans-serif;font-size:44px;font-weight:600;line-height:1.15;color:#FF8000">Our inference</h3>
+<ul style="font-size:32px;color:#D6DCE5;line-height:1.4">
+<li>Gap analysis</li>
+<li>Risk ranking</li>
+<li>Downside sizing</li>
+<li>Roadmap timing</li>
+</ul>
+</div>
+</div>
+<p style="font-size:32px;color:#4A5260;line-height:1.4">Open questions: cost-cap treatment of security spend, the WAN carrier, McLaren’s recovery objectives. Telemetry rates differ by source (Dell, Splunk, AWS).</p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#4A5260">Source: team report §9. Read-in-full sources are marked in the report’s source list.</p>
+
+</section>
+</div><div class="frame"><section id="summary" data-transition="fade" style="background:#13171E;color:#F4F1EA;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Summary and questions</h2>
+<div style="display:flex;flex-direction:column;gap:28px">
+<div style="display:flex;gap:28px;align-items:baseline">
+<p style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;color:#FF8000;line-height:1.1">1</p>
+<p style="font-size:44px;line-height:1.25">The data path depends on partners at every stage.</p>
+</div>
+<div style="display:flex;gap:28px;align-items:baseline">
+<p style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;color:#FF8000;line-height:1.1">2</p>
+<p style="font-size:44px;line-height:1.25">Peers were exposed through identity and authorization flaws.</p>
+</div>
+<div style="display:flex;gap:28px;align-items:baseline">
+<p style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;color:#FF8000;line-height:1.1">3</p>
+<p style="font-size:44px;line-height:1.25">Fund identity, vendor access and recovery drills first.</p>
+</div>
+</div>
+<p style="font-size:32px;color:#D6DCE5;line-height:1.4"><span style="color:#FF8000;font-weight:600">Goal met: </span>risk ranking from peer incidents and industry data, with fact and inference kept apart. Questions?</p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#A9B3C1">Team report: Securing the Pit Wall (MSIS 512)</p>
+
+</section>
+</div><div class="frame"><section id="sources" data-transition="fade" style="background:#F4F1EA;color:#13171E;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Sources (1 of 3): business and industry</h2>
+<div style="display:flex;gap:48px">
+<div style="flex:1;display:flex;flex-direction:column;gap:12px">
+<p style="font-size:24px;color:#B34A00;font-weight:600;letter-spacing:2px;text-transform:uppercase">McLaren business</p>
+<ul style="font-size:24px;color:#4A5260;line-height:1.45">
+<li>† <a href="https://www.gpfans.com/en/f1-news/1091142/mclaren-f1-financial-results-2025-analysis/">GPFans, 2025 results</a></li>
+<li><a href="https://www.planetf1.com/news/mclaren-net-worth-profits-f1-2024-accounts">PlanetF1, McLaren 2024 accounts</a></li>
+<li><a href="https://find-and-update.company-information.service.gov.uk/company/01517478">Companies House, McLaren Racing</a></li>
+<li><a href="https://www.crash.net/f1/news/1105884/1/mclaren-set-hit-major-1-billion-f1-financial-landmark">Crash.net, IndyCar share of revenue</a></li>
+<li><a href="https://www.forbes.com.au/life/f1/f1-how-mclaren-staved-off-financial-ruin/">Forbes Australia, commercial share</a></li>
+<li><a href="https://insidersport.com/2025/09/02/mclaren-f1s-most-valuable-teams/">InsiderSport, valuation and Mastercard</a></li>
+<li>† <a href="https://www.planetf1.com/news/f1-2025-prize-money-payouts-revealed-mclaren-crowned-champions-as-ferrari-steal-the-spoils">PlanetF1, 2025 prize money</a></li>
+<li><a href="https://www.formulaonehistory.com/f1-cost-cap-explained-2026-increase/">Formula One History, 2026 cost cap</a></li>
+</ul>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px">
+<p style="font-size:24px;color:#B34A00;font-weight:600;letter-spacing:2px;text-transform:uppercase">Industry data and frameworks</p>
+<ul style="font-size:24px;color:#4A5260;line-height:1.45">
+<li>† <a href="https://www.verizongov.com/resources/reports/2025-dbir-executive-summary.pdf">Verizon DBIR 2025, executive summary</a></li>
+<li><a href="https://www.northdoor.co.uk/?p=35370">IBM 2025 via Northdoor ($4.44m; 181 + 60 days)</a></li>
+<li><a href="https://www.bakerdonelson.com/ten-key-insights-from-ibms-cost-of-a-data-breach-report-2025">IBM 2025 via Baker Donelson ($10.22m; insider $4.92m)</a></li>
+<li><a href="https://ico.org.uk/about-the-ico/our-information/policies-and-procedures/data-protection-fining-guidance/statutory-background/the-maximum-amount-of-a-fine-under-uk-gdpr-and-dpa-2018">ICO, maximum UK GDPR fine</a></li>
+<li><a href="https://www.huntonprivacyblog.com/2024/03/04/nist-releases-cybersecurity-framework-2-0/">NIST CSF 2.0 via Hunton</a></li>
+<li><a href="https://blog.barracuda.com/2023/05/23/owasp-top-10-api-broken-object-property-level-authorization">OWASP API Top 10 (2023) via Barracuda</a></li>
+</ul>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#4A5260">† = read in full. All others re-opened Oct 24, 2026 and checked against the figure cited. Full list: report §10.</p>
+
+</section>
+</div><div class="frame"><section id="sources2" data-transition="fade" style="background:#F4F1EA;color:#13171E;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Sources (2 of 3): technology and partners</h2>
+<div style="display:flex;gap:48px">
+<div style="flex:1;display:flex;flex-direction:column;gap:12px">
+<p style="font-size:24px;color:#B34A00;font-weight:600;letter-spacing:2px;text-transform:uppercase">Network and data</p>
+<ul style="font-size:24px;color:#4A5260;line-height:1.45">
+<li>† <a href="https://www.cisco.com/site/us/en/about/why-cisco/mclaren-racing.html">Cisco, McLaren Racing (24 locations)</a></li>
+<li>† <a href="https://newsroom.cisco.com/c/r/newsroom/en/us/a/y2026/m07/accelerating-the-future-a-new-era-of-ai-powered-performance.html">Cisco newsroom, July 2026</a></li>
+<li><a href="https://blogs.cisco.com/insidervoices/cisco-thousandeyes-helps-drive-performance-with-the-mclaren-formula-1-team">Cisco blog, ThousandEyes at McLaren</a></li>
+<li><a href="https://www.sdxcentral.com/analysis/ciscos-mclaren-f1-link-powers-platform-advances/">SDxCentral, McLaren F1 link</a></li>
+<li><a href="https://moorinsightsstrategy.com/research-notes/mclaren-formula-1-team-goes-for-checkered-flag-with-connectivity-and-security/">Moor Insights, Wi-Fi 6E and sensors</a></li>
+<li>† <a href="https://www.splunk.com/en_us/pdfs/customer-success-stories/mclaren-case-study.pdf">Splunk, McLaren case study</a></li>
+<li><a href="https://webobjects2.cdw.com/is/content/CDW/cdw/on-domain-ca/pdfs/brand/dell/4-dell-technologies-gce-infographic-mclaren-customer-review-green-edward-aoda.pdf">Dell, McLaren infographic</a></li>
+<li><a href="https://www.popsci.com/technology/mclaren-f1-data-technology/">Popular Science, AWS figure</a></li>
+</ul>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px">
+<p style="font-size:24px;color:#B34A00;font-weight:600;letter-spacing:2px;text-transform:uppercase">Security partners</p>
+<ul style="font-size:24px;color:#4A5260;line-height:1.45">
+<li>† <a href="https://www.mclaren.com/racing/partners/darktrace/mclaren-racing-announces-darktrace-multi-year-formula-1-partner/">McLaren, Darktrace (2020)</a></li>
+<li><a href="https://paddockmagazine.com/darktrace-and-mclaren-racing-extend-their-partnership/">Paddock Magazine, Darktrace extension</a></li>
+<li><a href="https://www.mclaren.com/racing/partners/trend-micro/mclaren-racing-announces-trend-micro-as-an-official-partner-of-the-mclaren-formula-1-team/">McLaren, Trend Micro (Sept 2025)</a></li>
+<li>† <a href="https://www.businesswire.com/news/home/20260128736601/en/McLaren-Racing-Announces-a-Multi-Year-Partnership-With-Rubrik-Across-the-McLaren-Mastercard-Formula-1-Team-and-Arrow-McLaren-IndyCar-Team">Business Wire, Rubrik (Jan 2026)</a></li>
+<li><a href="https://www.businesswire.com/news/home/20211209005135/en">Business Wire, Immersive Labs (Dec 2021)</a></li>
+<li><a href="https://www.teamviewer.com/pt/global/company/press/2023/teamviewer-revolutionizes-data-access-for-the-mercedes-amg-petronas-formula-1-team-enhancing-performance-at-the-track/">TeamViewer, Mercedes-AMG Petronas</a></li>
+</ul>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#4A5260">† = read in full. All others re-opened Oct 24, 2026 and checked against the figure cited.</p>
+
+</section>
+</div><div class="frame"><section id="sources3" data-transition="fade" style="background:#F4F1EA;color:#13171E;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
+<h2 style="font-family:'Oswald', Arial, sans-serif;font-size:72px;font-weight:600;line-height:1.1">Sources (3 of 3): incidents and peers</h2>
+<div style="display:flex;gap:48px">
+<div style="flex:1;display:flex;flex-direction:column;gap:12px">
+<p style="font-size:24px;color:#B34A00;font-weight:600;letter-spacing:2px;text-transform:uppercase">Incidents</p>
+<ul style="font-size:24px;color:#4A5260;line-height:1.45">
+<li>† <a href="https://ian.sh/fia">Ian Carroll, FIA portal</a></li>
+<li>† <a href="https://databreaches.net/?p=124630">DataBreaches.net, FIA bugs</a></li>
+<li>† <a href="https://www.bleepingcomputer.com/news/security/formula-1-governing-body-discloses-data-breach-after-email-hacks/">BleepingComputer, FIA phishing</a></li>
+<li>† <a href="https://www.grandprix.com/news/global-it-outage-affected-mercedes-at-hungary-gp.html">Grandprix.com, Mercedes outage</a></li>
+<li><a href="https://www.techtarget.com/cybersecurity/news/366591941/TeamViewer-breached-by-Russian-state-actor-Midnight-Blizzard">TechTarget, TeamViewer breach</a></li>
+<li><a href="https://www.cshub.com/attacks/news/ferrari-denies-breach-following-7gb-of-data-posted-online">CS Hub, Ferrari denial</a></li>
+<li>† <a href="https://www.computerweekly.com/news/252497359/Williams-F1-car-launch-disrupted-by-data-leak">Computer Weekly, Williams</a></li>
+<li><a href="https://www.techradar.com/pro/security/grand-prix-website-hacked-to-send-out-phishing-emails-to-f1-fans">TechRadar, Belgian GP phishing</a></li>
+<li><a href="https://www.wardsauto.com/node/331330">Reuters via WardsAuto, Mercedes engineer</a></li>
+<li><a href="https://en.wikipedia.org/wiki/2007_Formula_One_espionage_controversy">Wikipedia, 2007 espionage case</a></li>
+</ul>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px">
+<p style="font-size:24px;color:#B34A00;font-weight:600;letter-spacing:2px;text-transform:uppercase">Peers and rules</p>
+<ul style="font-size:24px;color:#4A5260;line-height:1.45">
+<li>† <a href="https://www.motorsport.com/f1/news/analysis-how-f1-is-fighting-off-the-hackers-826472/826472/">Motorsport.com, F1 and hackers</a></li>
+<li><a href="https://www.motorsport.com/f1/news/fia-closes-off-backdoor-route-to-obtain-rivals-f1-engine-secrets/10538580/">Motorsport.com, FIA 2026 engine-IP rule</a></li>
+<li><a href="https://www.mobileworldlive.com/5g/boldyn-takes-5g-racing-line-at-silverstone-circuit/">Mobile World Live, Silverstone 5G</a></li>
+<li><a href="https://www.bitdefender.com/en-gb/blog/hotforsecurity/bitdefender-2026-cybersecurity-partner-scuderia-ferrari-hp">Bitdefender, Ferrari partnership</a></li>
+<li><a href="https://www.miamilivingmagazine.com/post/keeper-security-williams-racing-2026-formula-1-partnership">Keeper Security and Williams</a></li>
+<li><a href="https://www.exein.io/blog/exein-haas-f1-physical-ai-security-partner">Exein and Haas</a></li>
+<li><a href="https://www.darkreading.com/theedge/haas-formula-1-cio-builds-security-at-230-miles-per-hour/b/d-id/1335619">Dark Reading, Haas CIO</a></li>
+<li><a href="https://www.corp.att.com/wp-content/assets/content/worldwide/12/AMRBR-ATT-RevGP-update2018-V3.pdf">AT&amp;T, Red Bull case study</a></li>
+</ul>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#4A5260">† = read in full. All others re-opened Oct 24, 2026 and checked against the figure cited.</p>
+
+</section>
+</div>
+<script>
+document.querySelectorAll('x-connector').forEach(c=>{const p=c.parentElement;let s=p.querySelector(':scope>svg.cn');if(!s){s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('class','cn');p.appendChild(s)}
+const [x1,y1,x2,y2]=['x1','y1','x2','y2'].map(k=>+c.getAttribute(k));const col=getComputedStyle(c).color;const w=parseFloat(c.style.borderWidth)||3;const h=c.getAttribute('head')||'end';
+const NS='http://www.w3.org/2000/svg';const l=document.createElementNS(NS,'line');Object.entries({x1,y1,x2,y2,stroke:col,'stroke-width':w}).forEach(([k,v])=>l.setAttribute(k,v));s.appendChild(l);
+const arrow=(ax,ay,bx,by)=>{const a=Math.atan2(by-ay,bx-ax),L=16,W=9;const pts=[[bx,by],[bx-L*Math.cos(a)+W*Math.sin(a),by-L*Math.sin(a)-W*Math.cos(a)],[bx-L*Math.cos(a)-W*Math.sin(a),by-L*Math.sin(a)+W*Math.cos(a)]];const g=document.createElementNS(NS,'polygon');g.setAttribute('points',pts.map(p=>p.join(',')).join(' '));g.setAttribute('fill',col);s.appendChild(g)};
+if(h==='end'||h==='both')arrow(x1,y1,x2,y2);if(h==='both'||h==='start')arrow(x2,y2,x1,y1);c.remove()});
+function fit(){const w=Math.min(document.documentElement.clientWidth-32,1280);document.querySelectorAll('.frame').forEach(f=>{const k=w/1920;f.style.width=w+'px';f.style.height=1080*k+'px';f.firstElementChild.style.transform='scale('+k+')'})}
+addEventListener('resize',fit);fit();
+</script></body></html>

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landing Rebooking Agent</title>
+<meta name="claude:search" content="A working prototype of an AI agent that rebooks travelers when a vacation-rental host cancels. Pick a simulated cancellation and the agent pulls the reservation, searches similar available stays, checks host reliability and a price policy, presents options, books only after the guest confirms, and escalates hard cases to support, with a live trace of each tool call. Student concept for a home-sharing marketplace pitch; all data simulated.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, reassuring travel help desk; clear and quick
+   IDEA: a boarding-pass style itinerary card that gets a new destination
+   PICTURE: the cancellation tickets + the live chat and trace are the picture
+   COLOUR and TYPE: paper white, night ink, door-key teal #0b7a6e; Instrument Sans
+   LAYOUT: ticket strip on top, chat left, trace right, stacks below 860px */
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f2,#121418);--card:light-dark(#fff,#1b1e24);--ink:light-dark(#15171c,#eef0f3);--mut:light-dark(#5b6068,#a3a9b2);--line:light-dark(#d9d8d2,#2d3139);--acc:light-dark(#0b7a6e,#3fc0ae);--accbg:light-dark(#e3f2ef,#14302c);--warn:light-dark(#a3410f,#f08a52);--warnbg:light-dark(#fbeee6,#33200f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.08;text-wrap:balance;font-weight:700}
+button,textarea{font:inherit;color:inherit}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:24px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;align-items:end}
+.top h1{font-size:clamp(32px,4.6vw,48px);letter-spacing:-.01em}
+.top h1 span{color:var(--acc)}
+.top p{margin:6px 0 0;color:var(--mut);max-width:66ch}
+.mode{font-size:14px;font-weight:600;border:1.5px solid var(--line);border-radius:99px;padding:6px 14px;white-space:nowrap}
+.mode.live{border-color:var(--acc);color:var(--acc)}
+.tickets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:16px max(4vw,16px)}
+.tk{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;text-align:left;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 12px;position:relative;min-height:44px}
+.tk:hover{border-color:var(--acc)}
+.tk.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+.tk b{font-size:18px}
+.tk .st{font-size:12px;font-weight:700;color:var(--warn);background:var(--warnbg);border-radius:99px;padding:2px 9px;align-self:start;white-space:nowrap}
+.tk small{grid-column:1/-1;color:var(--mut);font-size:14px}
+.tk::after{content:"";position:absolute;left:12px;right:12px;bottom:46px;border-top:1.5px dashed var(--line)}
+.tk .tg{grid-column:1/-1;margin-top:14px;font-size:13px;color:var(--mut)}
+@media(max-width:760px){.tickets{grid-template-columns:1fr}}
+</style>
+<header class="top">
+  <div>
+    <h1>Landing <span>·</span> rebooking agent</h1>
+    <p>When a host cancels, the agent finds the guest a comparable stay, explains the price, books only after the guest says yes, and escalates hard cases. Student concept prototype, not affiliated with Airbnb; every reservation, listing and policy here is simulated.</p>
+  </div>
+  <div class="mode" id="mode">Connecting to Claude…</div>
+</header>
+<section class="tickets" id="tickets" aria-label="Simulated host cancellations"></section>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;padding:0 max(4vw,16px) 24px}
+.pane{background:var(--card);border:1.5px solid var(--line);border-radius:16px;display:flex;flex-direction:column;min-height:600px}
+.log{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;max-height:68vh}
+.msg{max-width:88%;padding:11px 15px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.u{align-self:flex-end;background:var(--ink);color:var(--bg);border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--accbg);border-bottom-left-radius:4px}
+.msg.sys{align-self:center;font-size:14px;color:var(--warn);background:var(--warnbg);text-align:center}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;align-self:stretch}
+.op{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);display:flex;flex-direction:column;gap:4px}
+.op.top1{border-color:var(--acc)}
+.op .n{font-size:12px;font-weight:700;color:var(--acc)}
+.op h3{font-size:17px}
+.op .meta{font-size:13px;color:var(--mut)}
+.op .why{font-size:14px;margin:2px 0}
+.op .pr{font-size:14px;font-weight:600}
+.op .pr.over{color:var(--warn)}
+.op button{margin-top:6px;border:0;border-radius:10px;background:var(--acc);color:light-dark(#fff,#0b1715);font-weight:700;min-height:44px;cursor:pointer}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 18px 0}
+.chips button{flex:none;border:1.5px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px}
+form{display:flex;gap:8px;padding:12px 18px 18px}
+form textarea{flex:1;resize:none;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:16px;min-height:50px;background:var(--bg)}
+form button{border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;padding:0 20px;min-height:50px;cursor:pointer}
+form button:disabled{opacity:.5;cursor:wait}
+</style>
+<main class="wrap">
+  <section class="pane" aria-label="Conversation with the guest">
+    <div class="log" id="log" aria-live="polite"><div class="msg sys">Pick a cancelled reservation above to start. The agent messages the guest first.</div></div>
+    <div class="chips" id="chips" aria-label="Sample guest replies"></div>
+    <form id="f">
+      <label for="q" style="position:absolute;left:-9999px">Reply as the guest</label>
+      <textarea id="q" rows="1" placeholder="Reply as the guest…"></textarea>
+      <button id="send" type="submit">Send</button>
+    </form>
+  </section>
+
+<style>
+.trace header{padding:16px 18px 10px;border-bottom:1.5px solid var(--line);display:flex;justify-content:space-between;align-items:end;gap:10px}
+.trace h2{font-size:22px}
+.trace header button{border:1.5px solid var(--line);background:none;border-radius:10px;padding:6px 12px;font-weight:600;cursor:pointer;min-height:44px}
+.steps{list-style:none;margin:0;padding:12px 18px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;max-height:68vh}
+.steps li{border-left:3px solid var(--line);padding:3px 0 3px 12px;font-size:14px}
+.steps li.tool{border-color:var(--acc)}
+.steps li.hand{border-color:var(--warn);background:var(--warnbg)}
+.steps .k{font-weight:700;display:block}
+.steps code{font-size:12.5px;color:var(--mut);display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{color:var(--mut)}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}.pane{min-height:0}.log{max-height:60vh}}
+</style>
+  <aside class="pane trace" aria-label="Agent trace">
+    <header><h2>Agent trace</h2><button id="reset" type="button">Reset</button></header>
+    <ol class="steps" id="steps"><li class="empty">Each tool call, decision and escalation shows up here.</li></ol>
+  </aside>
+</main>
+
+<style>
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;padding:8px max(4vw,16px) 40px}
+.about h3{font-size:19px;margin-bottom:6px}
+.about ul,.about p{margin:0;padding-left:18px;font-size:15px;color:var(--mut)}
+.about p{padding:0}
+</style>
+<section class="about">
+  <div><h3>Tools the agent can call</h3><ul><li><b>get_reservation</b>: dates, guests, needs, budget</li><li><b>search_listings</b>: available stays nearby</li><li><b>get_host_reliability</b>: rating, cancel history</li><li><b>quote_rebooking</b>: price gap and credit</li><li><b>book_listing</b>: only with guest consent</li><li><b>escalate_to_support</b>: hand to a person</li></ul></div>
+  <div><h3>When a person takes over</h3><ul><li>Check-in within 24 hours and nothing within policy</li><li>Accessibility needs the agent can't verify</li><li>Guest is unhappy or asks for a person</li><li>Any tool error</li></ul></div>
+  <div><h3>Simulated policy</h3><p>A rebooking credit covers up to 15% more than the original nightly rate. Above that the guest pays the gap or support decides. A full refund is always available instead. These rules are made up for the demo.</p></div>
+</section>
+
+<script>
+{
+const RES={
+ R1:{id:"R1",guest:"Maya",city:"Seattle",area:"Capitol Hill",guests:2,bedrooms:1,check_in:"Jan 15, 2027",check_out:"Jan 18, 2027",nights:3,nightly:165,days_to_checkin:38,needs:["wifi","kitchen"],note:"Work trip, wants to stay walkable to downtown"},
+ R2:{id:"R2",guest:"Jordan",city:"South Lake Tahoe",area:"Heavenly Valley",guests:8,bedrooms:4,check_in:"Dec 9, 2026",check_out:"Dec 12, 2026",nights:3,nightly:420,days_to_checkin:1,needs:["hot tub","parking"],note:"Ski weekend for 8 friends, arriving tomorrow"},
+ R3:{id:"R3",guest:"Sam",city:"Chicago",area:"River North",guests:1,bedrooms:1,check_in:"Dec 20, 2026",check_out:"Dec 23, 2026",nights:3,nightly:140,days_to_checkin:12,needs:["step-free entry","elevator"],note:"Uses a wheelchair; step-free access is required"}};
+const L=[
+ ["S1","Seattle","Capitol Hill","Bright 1BR near Pike/Pine",2,1,159,4.88,true,0.00,0.3,["wifi","kitchen","washer"],1],
+ ["S2","Seattle","First Hill","Quiet studio by the hospitals",2,0,129,4.71,false,0.02,1.4,["wifi","kitchen"],1],
+ ["S3","Seattle","Belltown","Modern 1BR with city view",2,1,185,4.93,true,0.00,2.1,["wifi","kitchen","washer","parking","pets allowed"],1],
+ ["S4","Seattle","Capitol Hill","Garden 1BR, walk to light rail",3,1,172,4.65,false,0.06,0.6,["wifi","kitchen"],1],
+ ["S5","Seattle","Queen Anne","Craftsman suite",2,1,210,4.95,true,0.00,3.5,["wifi","kitchen","parking"],1],
+ ["S6","Seattle","Capitol Hill","Loft above a cafe",2,1,150,4.52,false,0.09,0.2,["wifi"],0],
+ ["T1","South Lake Tahoe","Heavenly Valley","4BR cabin, walk to gondola",8,4,560,4.9,true,0.00,0.8,["hot tub","parking","wifi","kitchen"],1],
+ ["T2","South Lake Tahoe","Stateline","5BR lodge with game room",10,5,495,4.82,true,0.01,2.6,["hot tub","parking","wifi","kitchen"],1],
+ ["T3","South Lake Tahoe","Al Tahoe","3BR A-frame",6,3,310,4.77,false,0.03,4.0,["parking","wifi","kitchen"],1],
+ ["T4","South Lake Tahoe","Heavenly Valley","4BR chalet with spa",8,4,455,4.6,false,0.07,1.1,["hot tub","parking","wifi"],0],
+ ["T5","South Lake Tahoe","Tahoe Keys","4BR lake house",8,4,470,4.74,false,0.04,5.2,["parking","wifi","kitchen","hot tub"],1],
+ ["C1","Chicago","River North","Accessible 1BR, roll-in shower",2,1,149,4.91,true,0.00,0.4,["step-free entry","elevator","wifi","kitchen"],1],
+ ["C2","Chicago","Streeterville","High-rise studio near the lake",2,0,135,4.8,false,0.01,1.3,["elevator","wifi","kitchen"],1],
+ ["C3","Chicago","West Loop","Loft with step-free entry",2,1,165,4.7,false,0.02,2.4,["step-free entry","elevator","wifi"],1],
+ ["C4","Chicago","River North","Walk-up 1BR with charm",2,1,120,4.85,true,0.00,0.5,["wifi","kitchen"],1],
+ ["C5","Chicago","Gold Coast","Doorman 1BR",2,1,175,4.66,false,0.05,1.8,["elevator","wifi","kitchen"],1]
+].map(r=>({id:r[0],city:r[1],area:r[2],title:r[3],max_guests:r[4],bedrooms:r[5],nightly:r[6],rating:r[7],superhost:r[8],host_cancel_rate:r[9],km_from_original:r[10],amenities:r[11],available:!!r[12]}));
+const CAP=1.15;
+
+const $=s=>document.querySelector(s),log=$("#log"),steps=$("#steps");
+let cur=null,history=[],sample=null,busy=false,booked=false,lastOpts=[],extra=[];
+
+function addMsg(t,c){const d=document.createElement("div");d.className="msg "+c;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+function step(kind,label,detail){const e=steps.querySelector(".empty");if(e)e.remove();const li=document.createElement("li");li.className=kind;
+  const k=document.createElement("span");k.className="k";k.textContent=label;li.appendChild(k);
+  if(detail){const c=document.createElement("code");c.textContent=detail;li.appendChild(c)}steps.appendChild(li);steps.scrollTop=steps.scrollHeight}
+const short=o=>{const s=JSON.stringify(o);return s.length>260?s.slice(0,257)+"…":s};
+function quote(id){const r=RES[cur],l=L.find(x=>x.id===id);if(!l)throw new Error("unknown listing");
+  const orig=r.nightly*r.nights,tot=l.nightly*r.nights,cap=Math.round(orig*CAP),covered=Math.min(tot,cap);
+  return{listing_id:id,nights:r.nights,original_total:orig,new_total:tot,credit_covers_up_to:cap,guest_pays_extra:Math.max(0,tot-cap),within_policy:tot<=cap,refund_alternative:"full refund of "+orig}}
+
+function renderOpts(items){const w=document.createElement("div");w.className="opts";
+  items.slice(0,3).forEach((it,i)=>{const l=L.find(x=>x.id===it.id);if(!l)return;const q=quote(l.id);
+    const c=document.createElement("article");c.className="op"+(i===0?" top1":"");
+    const n=document.createElement("span");n.className="n";n.textContent="Option "+(i+1)+(i===0?" · best match":"");
+    const h=document.createElement("h3");h.textContent=l.title;
+    const m=document.createElement("span");m.className="meta";m.textContent=l.area+" · "+l.km_from_original+" km away · ★ "+l.rating+(l.superhost?" · Superhost":"");
+    const y=document.createElement("p");y.className="why";y.textContent=it.reason||"";
+    const p=document.createElement("span");p.className="pr"+(q.within_policy?"":" over");p.textContent="$"+l.nightly+"/night · "+(q.within_policy?"no extra cost to you":"you'd pay $"+q.guest_pays_extra+" extra");
+    const b=document.createElement("button");b.type="button";b.textContent="Book option "+(i+1);b.addEventListener("click",()=>send("Yes, please book option "+(i+1)+" ("+l.title+")."));
+    c.append(n,h,m,y,p,b);w.appendChild(c)});
+  log.appendChild(w);log.scrollTop=log.scrollHeight}
+
+const tools=[
+ {name:"get_reservation",description:"Get the cancelled reservation: guest, city, dates, guests, bedrooms, nightly price, days to check-in, must-have needs.",
+  inputSchema:{type:"object",properties:{reservation_id:{type:"string"}},required:["reservation_id"]},execute(a){const r=RES[a.reservation_id];if(!r)throw new Error("not found");return r}},
+ {name:"search_listings",description:"Search listings available for the reservation's dates in a city. Returns up to 6 matches.",
+  inputSchema:{type:"object",properties:{city:{type:"string"},min_guests:{type:"number"},min_bedrooms:{type:"number"},max_nightly:{type:"number"},required_amenities:{type:"array",items:{type:"string"}},max_km:{type:"number"}},required:["city"]},
+  execute(a){return L.filter(l=>l.available&&l.city.toLowerCase()===String(a.city).toLowerCase()&&(!a.min_guests||l.max_guests>=a.min_guests)&&(!a.min_bedrooms||l.bedrooms>=a.min_bedrooms)&&(!a.max_nightly||l.nightly<=a.max_nightly)&&(!a.max_km||l.km_from_original<=a.max_km)&&(a.required_amenities||[]).every(x=>l.amenities.includes(x.toLowerCase()))).slice(0,6).map(({host_cancel_rate,...x})=>x)}},
+ {name:"get_host_reliability",description:"Host rating, Superhost status and host cancellation rate for listing ids.",
+  inputSchema:{type:"object",properties:{listing_ids:{type:"array",items:{type:"string"}}},required:["listing_ids"]},
+  execute(a){return a.listing_ids.map(id=>{const l=L.find(x=>x.id===id);return l?{id,rating:l.rating,superhost:l.superhost,host_cancel_rate:l.host_cancel_rate}:{id,error:"not found"}})}},
+ {name:"quote_rebooking",description:"Price a rebooking under the credit policy (credit covers up to 15% above the original total).",
+  inputSchema:{type:"object",properties:{listing_id:{type:"string"}},required:["listing_id"]},execute(a){return quote(a.listing_id)}},
+ {name:"present_options",description:"Show the guest 1-3 option cards, best first, one-sentence reason each.",
+  inputSchema:{type:"object",properties:{items:{type:"array",items:{type:"object",properties:{id:{type:"string"},reason:{type:"string"}},required:["id","reason"]}}},required:["items"]},
+  execute(a){lastOpts=a.items.slice(0,3).map(x=>x.id);renderOpts(a.items);return{shown:lastOpts.length}}},
+ {name:"book_listing",description:"Book a listing for the guest. Only call after the guest explicitly confirmed this exact option in their latest message.",
+  inputSchema:{type:"object",properties:{listing_id:{type:"string"},guest_confirmed:{type:"boolean"}},required:["listing_id","guest_confirmed"]},
+  execute(a){if(!a.guest_confirmed)throw new Error("guest confirmation required");const q=quote(a.listing_id);booked=true;
+   step("tool","Booked","Confirmation LND-"+(4000+Math.floor(Math.random()*5000)));return{status:"confirmed",...q}}},
+ {name:"escalate_to_support",description:"Hand the case to a human support agent with a summary. Use when check-in is within 24h and nothing fits policy, accessibility can't be verified, the guest is upset or asks for a person, or a tool fails.",
+  inputSchema:{type:"object",properties:{reason:{type:"string"},summary:{type:"string"},priority:{type:"string",enum:["normal","urgent"]}},required:["reason","summary","priority"]},
+  execute(a){step("hand","Escalated to support ("+a.priority+")",a.reason+" — "+a.summary);return{case_id:"SUP-"+(1000+Math.floor(Math.random()*9000)),expected_reply_minutes:a.priority==="urgent"?10:60}}}
+];
+const T=Object.fromEntries(tools.map(t=>[t.name,{...t,execute:async i=>{
+  if(t.name!=="escalate_to_support"&&t.name!=="book_listing")step("tool","Tool: "+t.name,short(i));
+  try{const o=await t.execute(i);if(!["present_options","escalate_to_support","book_listing"].includes(t.name))step("","Result",short(o));return o}
+  catch(e){step("hand","Tool error",e.message);throw e}}}]));
+
+const SYS=`You are Landing, a rebooking agent for a home-sharing marketplace. A host has just cancelled a guest's reservation. Speak to the guest.
+Workflow:
+1. get_reservation. 2. search_listings in the same city for the same guest count and bedrooms, with the must-have needs as required_amenities; if nothing comes back, relax distance or price first, never a must-have like accessibility. 3. get_host_reliability for the top candidates; skip hosts with a cancel rate above 5%. 4. quote_rebooking for each finalist. 5. present_options with up to 3, best first. 6. Message the guest in 3-4 plain sentences: say sorry once, that a full refund is always available, the top pick, and any extra cost.
+Rules: never book without the guest's explicit yes to a specific option in their latest message; then call book_listing with guest_confirmed true and confirm the total. If the guest wants a refund, confirm the full refund. If the guest adds a need, search again and present again.
+Call escalate_to_support when: check-in is within 1 day and no option is within policy (priority urgent, and still show the best options); an accessibility need is involved (normal priority, ask support to verify with the host, still show options); the guest is upset or asks for a person; or a tool fails.
+Only offer listings returned by tools. No markdown, no emoji.`;
+
+async function runAgent(text){
+  history.push({role:"user",content:text});step("","Input",text.slice(0,140));
+  const bub=addMsg("Thinking…","a");
+  try{const r=await sample([{role:"user",content:SYS+"\n\nReservation id: "+cur+". Conversation follows; respond to the latest message."},{role:"assistant",content:"Understood."},...history],{tools:Object.values(T),cache:false,onText:({text})=>{bub.textContent=text}});
+    bub.textContent=r.text||"(no reply)";history.push({role:"assistant",content:r.text||""});log.appendChild(bub);log.scrollTop=log.scrollHeight}
+  catch(e){if(e&&e.code==="not_granted"){sample=null;setMode();bub.remove();history.pop();return scripted(text)}
+    bub.textContent=e&&e.code==="rate_limited"?"I'm handling a lot of requests. Please try again in a minute.":"Something went wrong. Please try again.";step("hand","Error",(e&&e.message)||String(e));history.pop()}}
+
+// scripted fallback: same tools, simple rules
+async function plan(again=false){const r=await T.get_reservation.execute({reservation_id:cur});const needs=[...r.needs,...extra];
+  let res=await T.search_listings.execute({city:r.city,min_guests:r.guests,min_bedrooms:r.bedrooms,required_amenities:needs,max_km:5});
+  if(!res.length){step("","Decision: widen distance","");res=await T.search_listings.execute({city:r.city,min_guests:r.guests,min_bedrooms:r.bedrooms,required_amenities:needs})}
+  if(!res.length){addMsg("I'm sorry, I couldn't find an available place with everything you need. A full refund of $"+r.nightly*r.nights+" is ready, and I've asked a support specialist to keep looking.","a");await T.escalate_to_support.execute({reason:"No match",summary:r.city+", "+needs.join(", "),priority:r.days_to_checkin<=1?"urgent":"normal"});return}
+  const rel=await T.get_host_reliability.execute({listing_ids:res.map(x=>x.id)});
+  const ok=res.filter((x,i)=>rel[i].host_cancel_rate<=0.05);step("","Decision: drop hosts with cancel rate over 5%",res.filter(x=>!ok.includes(x)).map(x=>x.id).join(", ")||"none dropped");
+  const qs=[];for(const x of ok)qs.push(await T.quote_rebooking.execute({listing_id:x.id}));
+  const rank=ok.map((x,i)=>({x,q:qs[i],s:(qs[i].within_policy?2:0)+x.rating-x.km_from_original*0.1-qs[i].guest_pays_extra/100})).sort((a,b)=>b.s-a.s).slice(0,3);
+  step("","Decision: rank by policy fit, rating, distance",rank.map(o=>o.x.id+" "+o.s.toFixed(2)).join(", "));
+  await T.present_options.execute({items:rank.map(o=>({id:o.x.id,reason:(o.x.superhost?"Superhost, ":"")+o.x.km_from_original+" km from your original stay, has "+needs.join(" and ")+"."}))});
+  const top=rank[0],within=rank.some(o=>o.q.within_policy);
+  let msg=(again?"Here are stays that also have "+extra.join(" and ")+". My top pick is ":"Hi "+r.guest+", I'm sorry your host cancelled your "+r.check_in+" stay. You can take a full refund of $"+(r.nightly*r.nights)+", or pick one of these. My top pick is ")+""+top.x.title+(top.q.within_policy?", at no extra cost to you.":", which would cost $"+top.q.guest_pays_extra+" more than your credit covers.");
+  if(r.days_to_checkin<=1&&!within){msg+=" Since you arrive tomorrow, I've also flagged this to our support team as urgent.";await T.escalate_to_support.execute({reason:"Check-in within 24h, nothing within policy",summary:r.guests+" guests, "+r.city,priority:"urgent"})}
+  if(needs.some(n=>/step-free|elevator/.test(n))){msg+=" I've asked a specialist to confirm step-free access with the host before you arrive.";await T.escalate_to_support.execute({reason:"Verify accessibility",summary:lastOpts[0]+" step-free entry",priority:"normal"})}
+  addMsg(msg,"a")}
+async function scripted(text){const t=text.toLowerCase();step("","Guest (scripted mode)",text);
+  if(/refund/.test(t)){const r=RES[cur];addMsg("Done: your full refund of $"+r.nightly*r.nights+" is on its way to your original payment method.","a");step("","Decision: refund",cur);return}
+  if(/person|human|agent|upset|angry|ridiculous/.test(t)){const o=await T.escalate_to_support.execute({reason:"Guest asked for a person",summary:text,priority:"normal"});addMsg("I've connected you with a support specialist (case "+o.case_id+"). They'll have everything from this chat.","a");return}
+  const m=t.match(/option\s*(\d)/)||(/(first|top)/.test(t)?[0,"1"]:null);
+  if(m&&/(yes|book|take|go with)/.test(t)){const id=lastOpts[+m[1]-1];if(!id){addMsg("Which option would you like?","a");return}
+    const o=await T.book_listing.execute({listing_id:id,guest_confirmed:true});addMsg("You're booked at "+L.find(x=>x.id===id).title+". New total $"+o.new_total+(o.guest_pays_extra?", of which you pay $"+o.guest_pays_extra:", fully covered by your credit")+". Check-in details are in your trips.","a");return}
+  const add=[["pet","pets allowed"],["dog","pets allowed"],["parking","parking"],["washer","washer"],["hot tub","hot tub"]].filter(([k])=>t.includes(k)).map(x=>x[1]);
+  if(add.length){extra=[...new Set([...extra,...add])];step("","Decision: add need and search again",add.join(", "));return plan(true)}
+  addMsg("Would you like one of these options, a full refund, or to talk with a person?","a")}
+
+// UI
+$("#tickets").innerHTML=Object.values(RES).map(r=>`<button type="button" class="tk" data-id="${r.id}"><b>${r.city}</b><span class="st">Host cancelled</span><small>${r.area} · ${r.guests} guest${r.guests>1?"s":""} · ${r.check_in} · $${r.nightly}/night</small><span class="tg">${r.days_to_checkin<=1?"Check-in tomorrow":r.needs.includes("step-free entry")?"Accessibility need":"Routine rebooking"}</span></button>`).join("");
+const CHIPS=["Yes, book option 1","Can you find one that allows pets?","I'd rather just get a refund","This is ridiculous, I want a person"];
+$("#chips").innerHTML=CHIPS.map((c,i)=>`<button type="button" data-i="${i}">${c}</button>`).join("");
+$("#chips").addEventListener("click",e=>{const b=e.target.closest("button");if(b)send(CHIPS[+b.dataset.i])});
+$("#tickets").addEventListener("click",e=>{const b=e.target.closest(".tk");if(b)start(b.dataset.id)});
+async function start(id){if(busy)return;cur=id;history=[];booked=false;lastOpts=[];extra=[];
+  document.querySelectorAll(".tk").forEach(x=>x.classList.toggle("on",x.dataset.id===id));
+  log.innerHTML="";steps.innerHTML="";const r=RES[id];
+  addMsg("Host cancelled "+r.guest+"'s "+r.city+" reservation ("+r.check_in+"). Agent triggered.","sys");step("","Trigger: host cancellation",id+" · "+r.city);
+  busy=true;$("#send").disabled=true;
+  try{if(sample)await runAgent("SYSTEM EVENT: the host just cancelled reservation "+id+". Start the rebooking workflow and message the guest.");else await plan()}finally{busy=false;$("#send").disabled=false}}
+async function send(text){if(busy)return;if(!cur){addMsg("Pick a cancelled reservation above first.","sys");return}
+  busy=true;$("#send").disabled=true;addMsg(text,"u");try{if(sample)await runAgent(text);else await scripted(text)}finally{busy=false;$("#send").disabled=false}}
+$("#f").addEventListener("submit",e=>{e.preventDefault();const v=$("#q").value.trim();if(v){$("#q").value="";send(v)}});
+$("#q").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#f").requestSubmit()}});
+$("#reset").addEventListener("click",()=>{cur=null;history=[];log.innerHTML='<div class="msg sys">Pick a cancelled reservation above to start.</div>';steps.innerHTML='<li class="empty">Trace cleared.</li>';document.querySelectorAll(".tk").forEach(x=>x.classList.remove("on"))});
+function setMode(){const m=$("#mode");if(sample){m.textContent="Live: Claude-powered agent";m.className="mode live"}else{m.textContent="Standalone demo mode: rule-based agent, same tools";m.className="mode"}}
+(async()=>{const local=location.protocol==="file:"||window.top===window.self;for(let i=0;!local&&i<20&&!(window.claude&&window.claude.use);i++)await new Promise(r=>setTimeout(r,250));
+  try{sample=window.claude&&window.claude.use?await window.claude.use("sample"):null}catch(e){sample=null}setMode()})();
+setTimeout(()=>{if($("#mode").textContent.startsWith("Connecting"))setMode()},12000);
+}
+</script>
+</body>
+</html>
